@@ -2,27 +2,32 @@ import { useEffect, useRef, useState } from 'react';
 import { animate, AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { cardById, type PackId } from '../content/manifest';
 import { cardsInPack, flashLevel, PACK_SIZE, packById, revealLevel, tierIndex, type Pull } from '../engine/packs';
-import { openPack } from '../engine/state';
-import { actWith, useStore } from '../store';
+import { endTour, openPack, TOUR, tourPast } from '../engine/state';
+import { act, actWith, useStore } from '../store';
 import { sfx } from '../sound';
 import { Card } from './Card';
 import { Glints, TearPack } from './TearPack';
 import { go, useOpenDetail } from './App';
 import { PACK_CATEGORY } from './Collection';
+import { markTourFinished } from './Tour';
 
 // NEW badges for the latest opening, keyed by its timestamp (not persisted; replays show none).
 let freshFlags: { at: number; isNew: boolean[] } | undefined;
 
-export function openAndGo(packId: PackId, quick = false) {
-  const r = actWith((s) => openPack(s, packId, Math.random));
+/** Rolls and saves a pack. In the guided introduction the same write moves the tour past it, so a reload resumes at the next one. */
+export function openAndGo(packId: PackId, quick = false, guided = false) {
+  const r = actWith((s) => {
+    const o = openPack(s, packId, Math.random);
+    return guided ? { ...o, state: tourPast(o.state, packId) } : o;
+  });
   freshFlags = { at: r.state.lastOpening!.at, isNew: r.isNew };
-  if (quick) go(`/open/${packId}?quick`);
+  if (quick) go(`/open/${packId}?quick${guided ? '&tour' : ''}`);
   return r;
 }
 
 type Stage = 'sealed' | 'tearing' | 'reveal' | 'summary';
 
-export function Opening({ packId, quick }: { packId: PackId; quick: boolean }) {
+export function Opening({ packId, quick, guided = false }: { packId: PackId; quick: boolean; guided?: boolean }) {
   const s = useStore();
   const pack = packById.get(packId);
   const reduce = useReducedMotion();
@@ -43,12 +48,17 @@ export function Opening({ packId, quick }: { packId: PackId; quick: boolean }) {
 
   if (!pack) return <p className="page">That pack does not exist. <a href="#/">Back to packs</a></p>;
   const first = !s.opened[packId];
+  const next = guided ? packById.get(TOUR[s.tour]) : undefined; // undefined once this was the last pack of the tour
+  const leaveTour = () => {
+    markTourFinished();
+    go('/');
+  };
   const isNew = (i: number) => !!(last && freshFlags?.at === last.at && freshFlags.isNew[i]);
 
   // The pack is rolled (and saved) the moment the tear completes, or up front for a replay or the Tear open button.
   const commit = () => {
     if (stage !== 'sealed') return;
-    setPulls(replay.current ?? openAndGo(packId).pulls);
+    setPulls(replay.current ?? openAndGo(packId, false, guided).pulls);
     replay.current = undefined;
     setIdx(0);
     setFlipped(false);
@@ -65,7 +75,7 @@ export function Opening({ packId, quick }: { packId: PackId; quick: boolean }) {
     setAuto(true);
   };
   const quickOpen = () => {
-    setPulls(openAndGo(packId).pulls);
+    setPulls(openAndGo(packId, false, guided).pulls);
     setStage('summary');
   };
 
@@ -118,6 +128,12 @@ export function Opening({ packId, quick }: { packId: PackId; quick: boolean }) {
   return (
     <div className={`opening opening-${packId}`}>
       <p className="sr-only" aria-live="polite">{announce}</p>
+      {guided && s.tour < TOUR.length && (
+        <div className="tour-bar tour-bar-opening">
+          <p className="tour-step">Introduction <span className="muted">· {TOUR.indexOf(packId) + 1} of {TOUR.length}</span></p>
+          <button className="btn btn-quiet tour-skip-all" onClick={() => (act(endTour), leaveTour())}>Skip introduction</button>
+        </div>
+      )}
       <div className="opening-head">
         <a href="#/" className="btn btn-quiet">← Packs</a>
         <h1>{pack.name} pack</h1>
@@ -129,7 +145,8 @@ export function Opening({ packId, quick }: { packId: PackId; quick: boolean }) {
       {(stage === 'sealed' || stage === 'tearing') && (
         // One pack across both stages, so the drag that tears it flows straight into the separation. Tap to skip once torn.
         <div className={`stage ${stage === 'tearing' ? 'tearing' : ''}`} onClick={stage === 'tearing' ? () => setStage('reveal') : undefined}>
-          <motion.div className="tear-enter" initial={reduce ? false : { scale: 0.9, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.5 }}>
+          {/* From the guided stack the pack arrives already lifted toward the viewer, so the hand-over reads as one move. */}
+          <motion.div className="tear-enter" initial={reduce ? false : guided ? { scale: 1.06, opacity: 0, y: -18 } : { scale: 0.9, opacity: 0, y: 12 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={{ type: 'spring', bounce: 0, duration: 0.5 }}>
             <TearPack key={round} pack={pack} auto={auto} reduce={!!reduce} flash={stage === 'tearing' ? Math.max(0, ...pulls.map((p) => flashLevel(pack, tierIndex(pack, p.tier)))) : 0} onTorn={commit} onDone={() => setStage((x) => (x === 'tearing' ? 'reveal' : x))} />
           </motion.div>
           <p className="stage-note">
@@ -190,6 +207,10 @@ export function Opening({ packId, quick }: { packId: PackId; quick: boolean }) {
           <p className="stage-note">
             {flipped ? <><strong>{pack.tiers[rank].label}</strong> · card {idx + 1} of {pulls.length}</> : charging ? 'Something shiny…' : `Tap the card or press Enter · ${pulls.length - idx} left`}
           </p>
+          {/* Read the card in full without losing your place in the pack. */}
+          <button className="btn btn-quiet" style={{ visibility: flipped ? 'visible' : 'hidden' }} onClick={() => openDetail({ cardId: current.cardId, tier: current.tier })}>
+            Card details
+          </button>
         </div>
       )}
 
@@ -210,7 +231,12 @@ export function Opening({ packId, quick }: { packId: PackId; quick: boolean }) {
             })}
           </ul>
           <div className="row center">
-            <button className="btn" onClick={fileInBinder}>File in binder</button>
+            {guided && (
+              <a className="btn" href="#/" onClick={next ? undefined : (e) => (e.preventDefault(), leaveTour())}>
+                {next ? `Next pack: ${next.name}` : 'Finish introduction'}
+              </a>
+            )}
+            <button className={guided ? 'btn btn-quiet' : 'btn'} onClick={fileInBinder}>File in binder</button>
             <button className="btn btn-quiet" onClick={() => reseal()}>Open another</button>
             <button className="btn btn-quiet" onClick={() => reseal(pulls, true)}>Replay</button>
           </div>

@@ -2164,3 +2164,7 @@
     min-height: 0;
   }
 }
+.tour-bar-opening {
+  width: 100%;
+  margin-bottom: 0.5rem;
+}

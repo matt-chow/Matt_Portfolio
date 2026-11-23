@@ -136,7 +136,7 @@ export function App() {
   const owned = Object.values(s.stacks).reduce((a, b) => a + b, 0) + s.slabs.length;
 
   let page;
-  if (route.page === 'open' && route.arg) page = <Opening key={route.arg} packId={route.arg as PackId} quick={route.query.has('quick')} />;
+  if (route.page === 'open' && route.arg) page = <Opening key={route.arg} packId={route.arg as PackId} quick={route.query.has('quick')} guided={route.query.has('tour')} />;
   else if (route.page === 'collection') page = <Collection tab={route.arg} cat={route.query.get('cat') ?? undefined} />;
   else if (route.page === 'medals') page = <Medals />;
   else if (route.page === 'index') page = <IndexPage />;

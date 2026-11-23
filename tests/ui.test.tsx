@@ -213,6 +213,29 @@ describe('guided introduction', () => {
     expect(getState()).toMatchObject({ tour: TOUR.length, opened: before.opened, stacks: before.stacks, discovered: before.discovered, achievements: before.achievements });
     expect(await screen.findByRole('group', { name: 'Choose a pack' })).toBeTruthy();
   });
+
+  it('opening a pack from the stack uses the normal opening and moves the stack on in the same save', () => {
+    act(replayTour);
+    const opened = getState().opened.starter ?? 0;
+    nav('#/open/starter?tour');
+    render(<App />);
+    expect(screen.getByText(/1 of 4/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Quick open' }));
+    const saved = JSON.parse(localStorage.getItem('collectors-archive:v1')!);
+    expect(saved).toMatchObject({ tour: 1, opened: { starter: opened + 1 } });
+    expect(screen.getByRole('link', { name: 'Next pack: Experience' }).getAttribute('href')).toBe('#/');
+  });
+
+  it('the last pack finishes the introduction and offers the way out', () => {
+    act((x) => ({ ...replayTour(x), tour: TOUR.length - 1 }));
+    nav('#/open/skills?tour');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Quick open' }));
+    expect(getState().tour).toBe(TOUR.length);
+    expect(screen.queryByText(/of 4/)).toBeNull(); // the tour bar has gone
+    fireEvent.click(screen.getByRole('link', { name: 'Finish introduction' }));
+    expect(location.hash).toBe('#/');
+  });
 });
 
 describe('collection', () => {
