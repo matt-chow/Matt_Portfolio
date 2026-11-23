@@ -287,7 +287,7 @@ a {
   top: 12px;
 }
 
-/* --- Controls: embossed paper buttons --- */
+/* --- Controls: low-profile keys. Raised a hair off the panel, they travel 1px when pressed and settle into a well. --- */
 .btn,
 .icon-btn,
 .nav-pill {
@@ -296,13 +296,13 @@ a {
   background: var(--surface);
   border: 0;
   box-shadow: var(--raise-sm);
-  border-radius: 999px;
+  border-radius: var(--r-ctl);
   cursor: pointer;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 0.45em;
-  transition: box-shadow 0.18s, transform 0.18s, background-color 0.5s, color 0.5s;
+  transition: box-shadow var(--dur-press) var(--ease), transform var(--dur-press) var(--ease), background-color 0.5s, color var(--dur-hover);
   -webkit-tap-highlight-color: transparent;
 }
 .btn {
@@ -320,7 +320,11 @@ a {
 .btn:hover:not(:disabled),
 .icon-btn:hover,
 .nav-pill:hover {
-  transform: translateY(-1px);
+  color: var(--accent);
+}
+.btn:not(.btn-quiet):hover:not(:disabled) {
+  color: var(--signal-ink);
+  background: color-mix(in oklab, var(--signal), white 8%);
 }
 .btn:active:not(:disabled),
 .icon-btn:active,
@@ -328,7 +332,11 @@ a {
 .nav-pill[aria-current='page'],
 .icon-btn[aria-pressed='false'] {
   box-shadow: var(--press);
-  transform: none;
+}
+.btn:active:not(:disabled),
+.icon-btn:active,
+.nav-pill:active {
+  transform: translateY(1px);
 }
 .btn:disabled {
   opacity: 0.45;
@@ -337,6 +345,7 @@ a {
 .icon-btn {
   width: 44px;
   height: 44px;
+  border-radius: 50%;
   justify-content: center;
   font-size: 1.4rem;
   flex: none;
@@ -374,7 +383,7 @@ a {
   text-underline-offset: 0.18em;
 }
 
-/* Segmented radio control */
+/* Segmented radio control: a recessed well whose chosen key sits raised in it. */
 .seg {
   border: 0;
   margin: 0;
@@ -382,8 +391,8 @@ a {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 4px;
-  border-radius: 999px;
-  box-shadow: var(--press);
+  border-radius: var(--r-ctl);
+  box-shadow: var(--well);
   background: var(--sunk);
   align-items: center;
 }
@@ -406,10 +415,10 @@ a {
   padding: 0.5rem 0.85rem;
   min-width: 40px;
   text-align: center;
-  border-radius: 999px;
+  border-radius: calc(var(--r-ctl) - 4px);
   font-weight: 600;
   font-size: 0.9rem;
-  transition: background-color 0.2s, box-shadow 0.2s;
+  transition: background-color var(--dur-toggle) var(--ease), box-shadow var(--dur-toggle) var(--ease);
 }
 .seg input:checked + span {
   background: var(--surface);
@@ -420,6 +429,243 @@ a {
 }
 .seg .unseen span {
   opacity: 0.5;
+}
+
+/* --- Physical controls (Controls.tsx) ---
+   Same light, same scale: wells are --well, moving parts are --handle, the active mark is signal orange. */
+.ctl-label {
+  font: 600 0.72rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+/* Slider: a 6px recessed track with a raised rectangular handle and engraved stops beneath. */
+.slider {
+  --track: 6px;
+  display: grid;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.slider input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: var(--ctl-h);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.slider input::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: 99px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--signal) 70%, var(--sunk)) var(--pct), var(--sunk) var(--pct));
+  box-shadow: var(--well);
+}
+.slider input::-moz-range-track {
+  height: var(--track);
+  border-radius: 99px;
+  background: var(--sunk);
+  box-shadow: var(--well);
+}
+.slider input::-moz-range-progress {
+  height: var(--track);
+  border-radius: 99px;
+  background: color-mix(in oklab, var(--signal) 70%, var(--sunk));
+}
+.slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px;
+  height: 28px;
+  margin-top: calc((var(--track) - 28px) / 2);
+  border-radius: 5px;
+  border: 0;
+  background: linear-gradient(90deg, transparent 8px, var(--signal) 8px 10px, transparent 10px), linear-gradient(var(--surface), color-mix(in oklab, var(--surface), var(--sunk) 35%));
+  box-shadow: var(--handle);
+  transition: transform var(--dur-press) var(--ease);
+}
+.slider input::-moz-range-thumb {
+  width: 18px;
+  height: 28px;
+  border-radius: 5px;
+  border: 0;
+  background: linear-gradient(90deg, transparent 8px, var(--signal) 8px 10px, transparent 10px), linear-gradient(var(--surface), color-mix(in oklab, var(--surface), var(--sunk) 35%));
+  box-shadow: var(--handle);
+}
+.slider input:active::-webkit-slider-thumb {
+  transform: scale(0.96);
+}
+.slider input:focus-visible {
+  outline: none;
+}
+.slider input:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.slider input:focus-visible::-moz-range-thumb {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.slider-stops {
+  position: relative;
+  list-style: none;
+  margin: -0.35rem 9px 0; /* inset by half a handle, so marks sit under its centre line */
+  padding: 0;
+  height: 1.6rem;
+  font: 500 0.75rem/1 var(--mono);
+  color: var(--ink-2);
+}
+.slider-stops li {
+  position: absolute;
+  left: var(--at);
+  translate: -50% 0;
+  padding-top: 8px;
+  transition: color var(--dur-hover);
+}
+.slider-stops li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1px;
+  height: 5px;
+  background: var(--line-2);
+}
+.slider-stops li.on {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* Rotary encoder: a knurled cap in a recessed collar, an engraved orange index line, labels on a 270° scale. */
+.rotary {
+  --size: 64px;
+  --radius: 66px; /* where the scale labels sit, from the knob's centre */
+  position: relative;
+  width: calc(var(--radius) * 2 + 4.5rem);
+  height: calc(var(--radius) + var(--size) / 2 + 2.2rem);
+  display: grid;
+  justify-items: center;
+  padding-top: calc(var(--radius) - var(--size) / 2 + 0.6rem);
+}
+.rotary-knob {
+  position: relative;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--sunk);
+  box-shadow: var(--well);
+  cursor: grab;
+  touch-action: none;
+}
+.rotary-knob:active {
+  cursor: grabbing;
+}
+.rotary-cap {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  rotate: var(--a);
+  transition: rotate var(--dur-toggle) var(--ease);
+  background:
+    linear-gradient(var(--signal), var(--signal)) 50% 5px / 2px 13px no-repeat,
+    repeating-conic-gradient(from 0deg, transparent 0 4deg, color-mix(in oklab, var(--ink) 7%, transparent) 4deg 5deg),
+    radial-gradient(circle at 35% 30%, var(--surface), color-mix(in oklab, var(--surface), var(--sunk) 45%));
+  box-shadow: var(--handle), 0 3px 8px -2px var(--lo);
+}
+.rotary-knob:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+.rotary-scale {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  position: absolute;
+  left: 50%;
+  top: calc(var(--radius) + 0.6rem);
+}
+.rotary-scale li {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* place on the circle, then turn the text back upright */
+  transform: rotate(var(--a)) translateY(calc(var(--radius) * -1)) rotate(calc(var(--a) * -1)) translate(-50%, -50%);
+}
+.rotary-scale button {
+  font: 600 0.7rem/1 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-2);
+  background: none;
+  border: 0;
+  padding: 0.4rem 0.3rem;
+  cursor: pointer;
+  transition: color var(--dur-hover);
+}
+.rotary-scale button:hover {
+  color: var(--ink);
+}
+.rotary-scale button.on {
+  color: var(--accent);
+}
+
+/* Toggle: a lever in a recessed slot; on throws it right and lights the slot's end. */
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--ctl-h);
+  padding: 0 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: 600 0.9rem/1.1 var(--ui);
+  cursor: pointer;
+  text-align: left;
+  -webkit-tap-highlight-color: transparent;
+}
+.toggle[aria-checked='true'] {
+  color: var(--ink);
+}
+.toggle-slot {
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--sunk);
+  box-shadow: var(--well);
+  transition: background-color var(--dur-toggle) var(--ease);
+}
+.toggle[aria-checked='true'] .toggle-slot {
+  background: color-mix(in oklab, var(--tone, var(--signal)) 55%, var(--sunk));
+}
+.toggle-lever {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, transparent 8px, var(--line-2) 8px 9px, transparent 9px), linear-gradient(var(--surface), color-mix(in oklab, var(--surface), var(--sunk) 35%));
+  box-shadow: var(--handle);
+  transition: translate var(--dur-toggle) var(--ease);
+}
+.toggle[aria-checked='true'] .toggle-lever {
+  translate: 16px 0;
+}
+.toggle:active .toggle-lever {
+  scale: 0.94;
+}
+.toggle:focus-visible {
+  outline: none;
+}
+.toggle:focus-visible .toggle-slot {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
 }
 
 /* --- Shell --- */

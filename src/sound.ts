@@ -167,6 +167,17 @@ function tearing(force: number) {
 }
 
 let lastKey = 0;
+let lastDetent = 0;
+
+/** One detent of a slider or encoder: a tiny dry tick, lighter than a key press, at most one per 28 ms when swept fast. */
+function detent() {
+  const now = performance.now();
+  if (now - lastDetent < 28) return;
+  lastDetent = now;
+  const v = 0.96 + Math.random() * 0.08;
+  puff(0.007, 3900 * v, 1.4, 0.016, { attack: 0.0004, hp: 1600 });
+  tone(2100 * v, 0, 0.012, 'sine', 0.006);
+}
 
 /**
  * A low-profile soft key: a muted, crisp downstroke (filtered tick over a short mid-range knock, nothing below 300 Hz),
@@ -185,7 +196,7 @@ function key(kind: 'press' | 'release' | 'select') {
 }
 
 const CONTROL = 'button, a.btn, .nav-pill, [role="option"], [role="tab"], label:has(> input[type="radio"]), label:has(> input[type="checkbox"])';
-const SELECT = '[aria-pressed], [aria-selected], [role="option"], [role="tab"], label, .chip';
+const SELECT = '[aria-pressed], [aria-selected], [aria-checked], [role="option"], [role="tab"], label, .chip';
 
 /**
  * Press feedback for every control, by delegation: it plays on the press itself (pointerdown, or Enter/Space), never on
@@ -195,7 +206,7 @@ const SELECT = '[aria-pressed], [aria-selected], [role="option"], [role="tab"], 
 export function installControlSounds(root: Document = document) {
   const control = (e: Event) => {
     const el = e.isTrusted ? (e.target as Element | null)?.closest?.(CONTROL) : null;
-    return el && !el.matches(':disabled, [aria-disabled="true"], .reveal-card') ? el : undefined;
+    return el && !el.matches(':disabled, [aria-disabled="true"], [aria-hidden="true"], .reveal-card') ? el : undefined;
   };
   root.addEventListener('pointerdown', (e) => {
     const el = e.button === 0 && control(e);
@@ -237,6 +248,7 @@ export const sfx = {
   ),
   flip: () => noise(0.08, 2400, 1200, 0.075),
   tick: () => tone(1400, 0, 0.04, 'square', 0.02),
+  detent,
   reveal: (rank: number) => [523, 659, 784, 1047, 1319].slice(0, 2 + rank).forEach((f, i) => tone(f, i * 0.07, 0.35, 'triangle', 0.05)),
   /**
    * Card reveal by level (see revealLevel): 0 keeps the plain two-note chime, 1 a short glint, 2 a rising arpeggio with a
