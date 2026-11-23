@@ -2074,7 +2074,7 @@
   font-size: 0.88rem;
 }
 .tour-stack {
-  --pw: clamp(160px, calc((100cqh - 250px) * 0.6), 260px);
+  --pw: clamp(150px, calc((100cqh - 280px) * 0.6), 260px);
   display: grid;
   place-items: center;
   padding: 44px 40px 18px 12px; /* room for the packs fanned up and right behind the top one */
@@ -2167,4 +2167,24 @@
 .tour-bar-opening {
   width: 100%;
   margin-bottom: 0.5rem;
+}
+.more-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  margin: 1rem 0 0;
+  font-size: 0.92rem;
+}
+.more-links a {
+  color: var(--ink-2);
+  text-underline-offset: 0.18em;
+}
+.more-links a:hover {
+  color: var(--accent);
+}
+.more-links .linkish {
+  color: var(--ink-2);
+}
+.more-links .linkish:hover {
+  color: var(--accent);
 }

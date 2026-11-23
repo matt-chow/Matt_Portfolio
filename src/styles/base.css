@@ -1077,3 +1077,33 @@ a {
   color: var(--ink);
   box-shadow: var(--raise), 0 8px 24px rgba(20, 21, 19, 0.18);
 }
+
+/* Portfolio's nudge when the introduction ends: two soft halos, then still. */
+.nav-pill[data-hint] {
+  animation: nav-hint 1.5s 0.5s 2 var(--ease);
+}
+@keyframes nav-hint {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateY(-1px) scale(1.05);
+    box-shadow: var(--raise-btn), 0 0 0 7px color-mix(in oklab, var(--signal) 28%, transparent);
+  }
+}
+.toast a {
+  color: var(--accent);
+}
+.toast-close {
+  width: 32px;
+  height: 32px;
+  font-size: 1.1rem;
+  align-self: start;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-pill[data-hint] {
+    animation: none;
+    box-shadow: var(--raise-btn), 0 0 0 3px color-mix(in oklab, var(--signal) 45%, transparent);
+  }
+}

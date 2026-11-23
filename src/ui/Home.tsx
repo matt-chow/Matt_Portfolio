@@ -3,13 +3,13 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { profile } from '../content/manifest';
 import { cardsInPack, packs, type PackDef } from '../engine/packs';
 import { openAndGo } from './Opening';
-import { TOUR, type State } from '../engine/state';
-import { useStore } from '../store';
+import { replayTour, TOUR, type State } from '../engine/state';
+import { act, useStore } from '../store';
 import { Icon } from './Icons';
 import { useTilt } from './Card';
 import { canGL, PackArt } from './Pack';
 import type { RingHandle } from './ring3d';
-import { takeTourFinished, TourStack } from './Tour';
+import { redeal, takeTourFinished, TourStack } from './Tour';
 
 function packStatus(s: State, pack: PackDef) {
   const total = cardsInPack(pack.id).length;
@@ -107,6 +107,9 @@ export function Home() {
   const s = useStore();
   const touring = s.tour < TOUR.length;
   const [welcome, setWelcome] = useState(takeTourFinished);
+  useEffect(() => {
+    if (welcome && !touring) dispatchEvent(new Event('tour-done'));
+  }, [welcome, touring]);
   const list = useRef<HTMLUListElement>(null);
   const ring = useRef<RingHandle | null>(null);
   const reduce = useReducedMotion();
@@ -166,8 +169,17 @@ export function Home() {
             <a className="icon-btn primary" href={profile.resume} target="_blank" rel="noreferrer" aria-label="Résumé (PDF), opens in a new tab" data-tip="Résumé"><Icon name="resume" /></a>
             <a className="icon-btn" href={`mailto:${profile.email}`} aria-label="Email" data-tip="Email"><Icon name="email" /></a>
             <a className="icon-btn" href={profile.github} target="_blank" rel="noreferrer" aria-label="GitHub, opens in a new tab" data-tip="GitHub"><Icon name="github" /></a>
-            <a className="icon-btn" href="#/index" aria-label="Index: profile and experience" data-tip="Index"><Icon name="index" /></a>
+            <a className="icon-btn" href="#/index" aria-label="Portfolio: profile and experience" data-tip="Portfolio"><Icon name="index" /></a>
           </nav>
+          <p className="more-links">
+            <a href="#/medals">Medals</a>
+            <a href="#/lab/collector">Collector Lab</a>
+            {!touring && (
+              <button className="linkish" onClick={() => (redeal(), setWelcome(false), act(replayTour))}>
+                Replay introduction
+              </button>
+            )}
+          </p>
         </section>
       </div>
 

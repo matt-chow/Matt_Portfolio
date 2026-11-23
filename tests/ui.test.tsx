@@ -46,14 +46,14 @@ describe('routing', () => {
     nav('#/');
     render(<App />);
     const links = screen.getByRole('navigation', { name: 'Links' });
-    const want: [RegExp, string][] = [[/Résumé/, profile.resume], [/^Email$/, `mailto:${profile.email}`], [/^GitHub/, profile.github], [/^Index/, '#/index']];
+    const want: [RegExp, string][] = [[/Résumé/, profile.resume], [/^Email$/, `mailto:${profile.email}`], [/^GitHub/, profile.github], [/^Portfolio/, '#/index']];
     for (const [name, href] of want) {
       const a = [...links.querySelectorAll('a')].find((x) => name.test(x.getAttribute('aria-label')!))!;
       expect(a.getAttribute('href')).toBe(href);
       expect(a.dataset.tip).toBeTruthy();
       expect(a.textContent).toBe(''); // icon only
     }
-    expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('a[href="#/index"]')!.getAttribute('aria-label')).toMatch(/^Index/);
+    expect(screen.getByRole('navigation', { name: 'Main' }).querySelector('a[href="#/index"]')!.textContent).toBe('Portfolio'); // a labelled destination, not an icon
   });
 
   it('the pack picker lists all six packs and selecting one marks it, from the chip or the keyboard', () => {
@@ -235,6 +235,22 @@ describe('guided introduction', () => {
     expect(screen.queryByText(/of 4/)).toBeNull(); // the tour bar has gone
     fireEvent.click(screen.getByRole('link', { name: 'Finish introduction' }));
     expect(location.hash).toBe('#/');
+  });
+
+  it('finishing hands over to the carousel, nudges Portfolio once, and can be replayed without touching the collection', async () => {
+    act((x) => ({ ...replayTour(x), tour: TOUR.length - 1 }));
+    nav('#/');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip this pack' }));
+    expect(await screen.findByText("You've seen the essentials.")).toBeTruthy();
+    const portfolio = screen.getByRole('navigation', { name: 'Main' }).querySelector('a[href="#/index"]')!;
+    expect(portfolio.hasAttribute('data-hint')).toBe(true);
+    fireEvent.pointerDown(document.body); // any interaction stops the nudge
+    expect(portfolio.hasAttribute('data-hint')).toBe(false);
+    const before = getState();
+    fireEvent.click(await screen.findByRole('button', { name: 'Replay introduction' }));
+    expect(getState()).toMatchObject({ tour: 0, opened: before.opened, stacks: before.stacks, achievements: before.achievements });
+    expect(screen.getByRole('button', { name: /^Open the Starter pack/ })).toBeTruthy();
   });
 });
 

@@ -12,7 +12,6 @@ import { Medals } from './Medals';
 import { IndexPage } from './IndexPage';
 import { Lab } from './Lab';
 import { CardDetail } from './CardDetail';
-import { Icon } from './Icons';
 import { Slider } from './Controls';
 import type { PackId } from '../content/manifest';
 
@@ -82,6 +81,17 @@ function toggleTheme(e: MouseEvent<HTMLButtonElement>) {
 
 function Toasts() {
   const [items, setItems] = useState<{ key: number; id: string }[]>([]);
+  const [welcome, setWelcome] = useState(false);
+  useEffect(() => {
+    const on = () => setWelcome(true);
+    addEventListener('tour-done', on);
+    return () => removeEventListener('tour-done', on);
+  }, []);
+  useEffect(() => {
+    if (!welcome) return;
+    const t = setTimeout(() => setWelcome(false), 9000);
+    return () => clearTimeout(t);
+  }, [welcome]);
   useEffect(
     () =>
       onAchievements((ids) => {
@@ -95,6 +105,15 @@ function Toasts() {
   return (
     <div className="toasts" role="status" aria-live="polite">
       <AnimatePresence>
+        {welcome && (
+          <motion.div key="welcome" className="toast" initial={{ opacity: 0, y: 24, scale: 0.9 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, x: 40 }} transition={{ type: 'spring', stiffness: 380, damping: 26 }}>
+            <span>
+              <strong>You've seen the essentials.</strong>
+              Explore more or <a href="#/index" onClick={() => setWelcome(false)}>view everything in one place</a>.
+            </span>
+            <button className="icon-btn toast-close" onClick={() => setWelcome(false)} aria-label="Dismiss">×</button>
+          </motion.div>
+        )}
         {items.map(({ key, id }) => {
           const a = achievementById.get(id)!;
           return (
@@ -123,9 +142,8 @@ function Toasts() {
 const NAV = [
   { href: '#/', page: '', label: 'Packs' },
   { href: '#/collection', page: 'collection', label: 'Binder' },
-  { href: '#/medals', page: 'medals', label: 'Medals' },
   { href: '#/lab', page: 'lab', label: 'Lab' },
-  { href: '#/index', page: 'index', label: 'Index' },
+  { href: '#/index', page: 'index', label: 'Portfolio' }, // Medals are reached from the home page and the pack carousel
 ];
 
 export function App() {
@@ -133,6 +151,25 @@ export function App() {
   const s = useStore();
   const [detail, setDetail] = useState<Detail>(null);
   const vol = s.settings.volume;
+  // When the introduction ends, Portfolio glows twice to show where everything lives; any interaction stops it.
+  const [hint, setHint] = useState(false);
+  useEffect(() => {
+    const on = () => setHint(true);
+    addEventListener('tour-done', on);
+    return () => removeEventListener('tour-done', on);
+  }, []);
+  useEffect(() => {
+    if (!hint) return;
+    const off = () => setHint(false);
+    const t = setTimeout(off, 3400);
+    addEventListener('pointerdown', off);
+    addEventListener('keydown', off);
+    return () => {
+      clearTimeout(t);
+      removeEventListener('pointerdown', off);
+      removeEventListener('keydown', off);
+    };
+  }, [hint]);
   const owned = Object.values(s.stacks).reduce((a, b) => a + b, 0) + s.slabs.length;
 
   let page;
@@ -163,15 +200,12 @@ export function App() {
           </span>
         </a>
         <nav aria-label="Main" className="quicknav">
-          {NAV.map((n) => {
-            const icon = n.page === 'index'; // shown as an icon; still named for screen readers and in its tooltip
-            return (
-              <a key={n.page} href={n.href} className={icon ? 'nav-pill nav-icon' : 'nav-pill'} aria-label={icon ? 'Index: profile and experience' : undefined} data-tip={icon ? n.label : undefined} aria-current={route.page === n.page ? 'page' : undefined} data-binder-target={n.page === 'collection' || undefined}>
-                {icon ? <Icon name="index" /> : n.label}
-                {n.page === 'collection' && owned > 0 && <span className="count">{owned}</span>}
-              </a>
-            );
-          })}
+          {NAV.map((n) => (
+            <a key={n.page} href={n.href} className="nav-pill" aria-current={route.page === n.page ? 'page' : undefined} data-binder-target={n.page === 'collection' || undefined} data-hint={(hint && n.page === 'index') || undefined}>
+              {n.label}
+              {n.page === 'collection' && owned > 0 && <span className="count">{owned}</span>}
+            </a>
+          ))}
         </nav>
         <div className="controls">
           <button className="icon-btn" popoverTarget="volume" onClick={placeVolume} data-off={!vol || undefined} aria-label={`Volume: ${volumeText(vol)}`}>
