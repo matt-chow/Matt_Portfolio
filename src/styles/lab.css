@@ -217,8 +217,12 @@
 }
 
 /* Collector: readouts like an instrument's display, a dial to pick the chart, plain meters. */
+/* The readouts stay put above the charts; only .lab-body below them scrolls. */
 .lab-col {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 0;
   gap: 1rem;
 }
 .lab-readouts {
@@ -259,6 +263,14 @@
 @media (max-width: 760px) {
   .lab-col-main {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* Slimmer readouts leave the scrolling charts more of a phone screen. */
+  .lab-readout {
+    padding: 0.5rem 0.75rem;
+  }
+  .lab-readout dd {
+    margin-top: 0.25rem;
+    font-size: 1.2rem;
   }
 }
 .lab-bars + .lab-bars {

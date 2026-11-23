@@ -33,7 +33,7 @@ export function Lab({ mode }: { mode?: string }) {
           <label><input type="radio" name="lab-mode" checked={collector} onChange={() => go('#/lab/collector')} /><span>Collector</span></label>
         </fieldset>
       </div>
-      <div className="lab-body scroll-y">{collector ? <Collector /> : <Professional />}</div>
+      {collector ? <Collector /> : <div className="lab-body scroll-y"><Professional /></div>}
     </div>
   );
 }
@@ -199,50 +199,52 @@ function Collector() {
           <div key={k} className="lab-readout"><dt>{k}</dt><dd>{v}</dd></div>
         ))}
       </dl>
-      <div className="lab-col-main">
-        <div className="lab-panel lab-dial">
-          <Rotary label="Chart" stops={VIEWS} value={view} onChange={setView} />
-        </div>
-        <div className="lab-panel lab-view">
-          {view === 'completion' && (
-            <Bars title="Set completion" note="Cards found in each pack, and how many of their finishes." rows={c.byPack.map((p) => ({ key: p.pack.id, label: p.pack.name, value: p.cardsFound, max: p.cards, text: `${p.cardsFound}/${p.cards} cards · ${p.variantsFound}/${p.variants} finishes` }))} />
-          )}
-          {view === 'rarity' && (
-            <>
-              <h2>Copies by rarity</h2>
-              <p className="muted small">Every copy you hold, loose or slabbed, by the finish it was pulled in, common to rarest.</p>
-              {c.byPack.map((p) => (
-                <Bars key={p.pack.id} sub={p.pack.name} rows={p.copies.map((x, i) => ({ key: x.tier.id, label: x.tier.label, value: x.count, max: top(p.copies.map((y) => y.count)), text: String(x.count), top: i === p.copies.length - 1 }))} />
-              ))}
-            </>
-          )}
-          {view === 'packs' && (
-            <>
-              <Bars title="Packs opened" note="Total openings of each pack." rows={c.byPack.map((p) => ({ key: p.pack.id, label: p.pack.name, value: p.opened, max: top(c.byPack.map((x) => x.opened)), text: String(p.opened) }))} />
-              <p className="lab-na"><b>Opening history: not recorded.</b> The save keeps one total per pack, not a dated log, so there is no openings-over-time chart. That is missing data, not zero.</p>
-            </>
-          )}
-          {view === 'grades' && (
-            <Bars title="Grades" note={s.slabs.length ? 'Every slab by the grade it received.' : 'No cards graded yet. Grade one from its detail view.'} rows={c.grades.map((g) => ({ key: String(g.grade), label: g.grade === 'misprint' ? 'Error' : `${g.grade} · ${gradeWord(g.grade)}`, value: g.count, max: top(c.grades.map((x) => x.count)), text: String(g.count) }))} />
-          )}
-          {view === 'dupes' &&
-            (c.duplicates.length ? (
-              <Bars
-                title="Duplicates"
-                note={`Loose copies beyond the first of each card and finish${c.duplicates.length > 12 ? '; the 12 largest' : ''}.`}
-                rows={c.duplicates.slice(0, 12).map((d) => {
-                  const card = cardById.get(d.cardId);
-                  const tier = card && packById.get(card.pack)?.tiers.find((t) => t.id === d.tier)?.label;
-                  return { key: `${d.cardId}|${d.tier}`, label: `${card?.title ?? d.cardId} · ${tier ?? d.tier}`, value: d.extra, max: c.duplicates[0].extra, text: `+${d.extra}` };
-                })}
-              />
-            ) : (
+      <div className="lab-body scroll-y">
+        <div className="lab-col-main">
+          <div className="lab-panel lab-dial">
+            <Rotary label="Chart" stops={VIEWS} value={view} onChange={setView} />
+          </div>
+          <div className="lab-panel lab-view">
+            {view === 'completion' && (
+              <Bars title="Set completion" note="Cards found in each pack, and how many of their finishes." rows={c.byPack.map((p) => ({ key: p.pack.id, label: p.pack.name, value: p.cardsFound, max: p.cards, text: `${p.cardsFound}/${p.cards} cards · ${p.variantsFound}/${p.variants} finishes` }))} />
+            )}
+            {view === 'rarity' && (
               <>
-                <h2>Duplicates</h2>
-                <p className="muted small">No duplicates yet: every copy you hold is the first of its card and finish.</p>
+                <h2>Copies by rarity</h2>
+                <p className="muted small">Every copy you hold, loose or slabbed, by the finish it was pulled in, common to rarest.</p>
+                {c.byPack.map((p) => (
+                  <Bars key={p.pack.id} sub={p.pack.name} rows={p.copies.map((x, i) => ({ key: x.tier.id, label: x.tier.label, value: x.count, max: top(p.copies.map((y) => y.count)), text: String(x.count), top: i === p.copies.length - 1 }))} />
+                ))}
               </>
-            ))}
-          {view === 'found' && <Discoveries times={c.discoveries} />}
+            )}
+            {view === 'packs' && (
+              <>
+                <Bars title="Packs opened" note="Total openings of each pack." rows={c.byPack.map((p) => ({ key: p.pack.id, label: p.pack.name, value: p.opened, max: top(c.byPack.map((x) => x.opened)), text: String(p.opened) }))} />
+                <p className="lab-na"><b>Opening history: not recorded.</b> The save keeps one total per pack, not a dated log, so there is no openings-over-time chart. That is missing data, not zero.</p>
+              </>
+            )}
+            {view === 'grades' && (
+              <Bars title="Grades" note={s.slabs.length ? 'Every slab by the grade it received.' : 'No cards graded yet. Grade one from its detail view.'} rows={c.grades.map((g) => ({ key: String(g.grade), label: g.grade === 'misprint' ? 'Error' : `${g.grade} · ${gradeWord(g.grade)}`, value: g.count, max: top(c.grades.map((x) => x.count)), text: String(g.count) }))} />
+            )}
+            {view === 'dupes' &&
+              (c.duplicates.length ? (
+                <Bars
+                  title="Duplicates"
+                  note={`Loose copies beyond the first of each card and finish${c.duplicates.length > 12 ? '; the 12 largest' : ''}.`}
+                  rows={c.duplicates.slice(0, 12).map((d) => {
+                    const card = cardById.get(d.cardId);
+                    const tier = card && packById.get(card.pack)?.tiers.find((t) => t.id === d.tier)?.label;
+                    return { key: `${d.cardId}|${d.tier}`, label: `${card?.title ?? d.cardId} · ${tier ?? d.tier}`, value: d.extra, max: c.duplicates[0].extra, text: `+${d.extra}` };
+                  })}
+                />
+              ) : (
+                <>
+                  <h2>Duplicates</h2>
+                  <p className="muted small">No duplicates yet: every copy you hold is the first of its card and finish.</p>
+                </>
+              ))}
+            {view === 'found' && <Discoveries times={c.discoveries} />}
+          </div>
         </div>
       </div>
     </section>
