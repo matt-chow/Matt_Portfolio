@@ -32,8 +32,12 @@ export interface State {
   achievements: Record<string, number>;
   equipped: { back: string; frame: string };
   settings: { theme?: 'light' | 'dark'; volume: number }; // volume in tenths, 0 (off) to 10
+  tour: number; // index in TOUR of the next suggested pack; TOUR.length once the introduction is done or skipped
   lastOpening?: Opening;
 }
+
+/** The guided introduction deals these four packs in order; Prototype and Personal wait in the carousel. */
+export const TOUR: PackId[] = ['starter', 'experience', 'highlights', 'skills'];
 
 export const initialState = (): State => ({
   version: 1,
@@ -48,6 +52,7 @@ export const initialState = (): State => ({
   achievements: {},
   equipped: { back: 'classic', frame: 'none' },
   settings: { volume: 7 },
+  tour: 0,
 });
 
 export const GRADE_ODDS: { grade: Grade; weight: number }[] = [
@@ -97,6 +102,15 @@ export const setFlag = (s: State, flag: string) => (s.flags[flag] ? s : stamp({ 
 
 export const updateSettings = (s: State, patch: Partial<State['settings']>) => ({ ...s, settings: { ...s.settings, ...patch }, updatedAt: Date.now() });
 
+// Tour progress never touches the collection, and never stamps achievements.
+
+/** Moves the tour past `packId`, opened or skipped, when it is the pack on top. */
+export const tourPast = (s: State, packId: PackId): State => (TOUR[s.tour] === packId ? { ...s, tour: s.tour + 1, updatedAt: Date.now() } : s);
+
+export const endTour = (s: State): State => (s.tour >= TOUR.length ? s : { ...s, tour: TOUR.length, updatedAt: Date.now() });
+
+export const replayTour = (s: State): State => (s.tour === 0 ? s : { ...s, tour: 0, updatedAt: Date.now() });
+
 export const equip = (s: State, patch: Partial<State['equipped']>) => ({ ...s, equipped: { ...s.equipped, ...patch }, updatedAt: Date.now() });
 
 // --- Persistence: versioned plain JSON so a future cloud sync can store the same document. ---
@@ -123,6 +137,7 @@ export function parseState(raw: unknown): State {
   const settings = isObj(raw.settings) ? raw.settings : {};
   const equipped = isObj(raw.equipped) ? raw.equipped : {};
   const lo = raw.lastOpening;
+  const opened = Object.fromEntries(Object.entries(isObj(raw.opened) ? raw.opened : {}).filter(([k, n]) => packById.has(k as PackId) && Number.isInteger(n)));
   return {
     ...base,
     updatedAt: typeof raw.updatedAt === 'number' ? raw.updatedAt : 0,
@@ -131,7 +146,7 @@ export function parseState(raw: unknown): State {
     slabs,
     favourites: strings(raw.favourites),
     viewed: strings(raw.viewed),
-    opened: Object.fromEntries(Object.entries(isObj(raw.opened) ? raw.opened : {}).filter(([k, n]) => packById.has(k as PackId) && Number.isInteger(n))),
+    opened,
     flags: Object.fromEntries(Object.entries(isObj(raw.flags) ? raw.flags : {}).filter(([, v]) => v === true)) as Record<string, boolean>,
     achievements: Object.fromEntries(Object.entries(isObj(raw.achievements) ? raw.achievements : {}).filter(([, v]) => typeof v === 'number')) as Record<string, number>,
     equipped: { back: typeof equipped.back === 'string' ? equipped.back : base.equipped.back, frame: typeof equipped.frame === 'string' ? equipped.frame : base.equipped.frame },
@@ -139,6 +154,8 @@ export function parseState(raw: unknown): State {
       theme: settings.theme === 'dark' || settings.theme === 'light' ? settings.theme : undefined,
       volume: Number.isInteger(settings.volume) && (settings.volume as number) >= 0 && (settings.volume as number) <= 10 ? (settings.volume as number) : settings.muted === true ? 0 : 7, // older saves stored a muted flag
     },
+    // Saves from before the tour: anyone who has opened a pack is a returning visitor and skips it.
+    tour: Number.isInteger(raw.tour) && (raw.tour as number) >= 0 && (raw.tour as number) <= TOUR.length ? (raw.tour as number) : Object.keys(opened).length ? TOUR.length : 0,
     lastOpening: isObj(lo) && packById.has(lo.packId as PackId) && Array.isArray(lo.pulls) && lo.pulls.every((p) => isObj(p) && validKey(variantKey(String(p.cardId), String(p.tier))))
       ? (lo as unknown as Opening) : undefined,
   };

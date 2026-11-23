@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cards } from '../src/content/manifest';
 import { cardsInPack, flashLevel, illustration, PACK_SIZE, packById, packs, pickWeighted, revealLevel, rollPack, tierIndex, variantKey } from '../src/engine/packs';
-import { GRADE_ODDS, gradeOne, initialState, loadState, openPack, parseState, saveState, STORAGE_KEY, type State } from '../src/engine/state';
+import { endTour, GRADE_ODDS, gradeOne, initialState, loadState, openPack, parseState, replayTour, saveState, STORAGE_KEY, TOUR, tourPast, type State } from '../src/engine/state';
 
 // mulberry32: deterministic rng for statistical tests
 const seeded = (seed: number) => () => {
@@ -233,6 +233,34 @@ describe('persistence', () => {
     const storage = memoryStorage();
     storage.setItem(STORAGE_KEY, '{not json');
     expect(loadState(storage)).toEqual(initialState());
+  });
+});
+
+describe('guided tour', () => {
+  it('advances only past the pack on top, and skipping or ending it leaves the collection and medals alone', () => {
+    const s = initialState();
+    expect(TOUR[s.tour]).toBe('starter');
+    expect(tourPast(s, 'experience')).toBe(s); // not the pack on top
+    const skipped = tourPast(s, 'starter');
+    expect(skipped.tour).toBe(1);
+    const done = endTour(skipped);
+    expect(done.tour).toBe(TOUR.length);
+    for (const x of [skipped, done]) expect([x.stacks, x.discovered, x.opened, x.achievements]).toEqual([{}, {}, {}, {}]);
+  });
+
+  it('replaying keeps the collection, and a replayed pack rolls as a repeat, never a second first opening', () => {
+    const opened = openPack(initialState(), 'starter', () => 0.5).state;
+    const again = replayTour(endTour(opened));
+    expect(again.tour).toBe(0);
+    expect(again.stacks).toEqual(opened.stacks);
+    expect(openPack(again, 'starter', () => 0.5).first).toBe(false);
+  });
+
+  it('persists progress, and older saves resume as new or returning visitors', () => {
+    expect(parseState({ version: 1, tour: 2 }).tour).toBe(2);
+    expect(parseState({ version: 1, tour: 9 }).tour).toBe(0);
+    expect(parseState({ version: 1 }).tour).toBe(0);
+    expect(parseState({ version: 1, opened: { starter: 1 } }).tour).toBe(TOUR.length);
   });
 });
 
