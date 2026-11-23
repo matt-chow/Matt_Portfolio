@@ -3,12 +3,13 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { profile } from '../content/manifest';
 import { cardsInPack, packs, type PackDef } from '../engine/packs';
 import { openAndGo } from './Opening';
-import type { State } from '../engine/state';
+import { TOUR, type State } from '../engine/state';
 import { useStore } from '../store';
 import { Icon } from './Icons';
 import { useTilt } from './Card';
 import { canGL, PackArt } from './Pack';
 import type { RingHandle } from './ring3d';
+import { takeTourFinished, TourStack } from './Tour';
 
 function packStatus(s: State, pack: PackDef) {
   const total = cardsInPack(pack.id).length;
@@ -103,6 +104,9 @@ function PackRing({ handle, onFail, focus, setFocus }: { handle: React.MutableRe
 }
 
 export function Home() {
+  const s = useStore();
+  const touring = s.tour < TOUR.length;
+  const [welcome, setWelcome] = useState(takeTourFinished);
   const list = useRef<HTMLUListElement>(null);
   const ring = useRef<RingHandle | null>(null);
   const reduce = useReducedMotion();
@@ -167,7 +171,14 @@ export function Home() {
         </section>
       </div>
 
-      <div className="shelf">
+      <AnimatePresence mode="wait" initial={false}>
+      {touring ? (
+        <motion.div key="tour" className="shelf" exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.96, transition: { duration: 0.35 } }}>
+          <TourStack onFinish={() => setWelcome(true)} />
+        </motion.div>
+      ) : (
+      // After the introduction the view opens out into the ring.
+      <motion.div key="ring" className="shelf" initial={welcome && !reduce ? { opacity: 0, scale: 0.92 } : false} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}>
         <div className="pack-bar">
           <button className="icon-btn" onClick={() => scrollBy(-1)} aria-label="Previous pack"><Icon name="prev" /></button>
           <div className="pack-picker" ref={picker} role="group" aria-label="Choose a pack" onKeyDown={onPickKey}>
@@ -193,7 +204,9 @@ export function Home() {
             </li>
           </ul>
         )}
-      </div>
+      </motion.div>
+      )}
+      </AnimatePresence>
     </div>
   );
 }

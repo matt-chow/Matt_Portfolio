@@ -3,7 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { cardById, cards, indexProfile, profile } from '../src/content/manifest';
 import { App, parseRoute } from '../src/ui/App';
 import { act, getState } from '../src/store';
-import { initialState } from '../src/engine/state';
+import { endTour, initialState, replayTour, TOUR } from '../src/engine/state';
 import { packById, variantKey } from '../src/engine/packs';
 
 beforeAll(() => {
@@ -33,6 +33,7 @@ describe('routing', () => {
   });
 
   it('home links to every pack and the résumé without opening anything', () => {
+    act(endTour); // a returning visitor: the carousel, not the introduction
     nav('#/');
     render(<App />);
     expect(screen.getByRole('heading', { level: 1, name: profile.name })).toBeTruthy();
@@ -187,6 +188,30 @@ describe('drag to tear (flat fallback, as jsdom has no WebGL)', () => {
     for (let i = 0; i < 6; i++) fireEvent.keyDown(el, { key: 'ArrowLeft' });
     await frames(150);
     expect(getState().opened.prototype).toBe(1);
+  });
+});
+
+describe('guided introduction', () => {
+  it('deals the four essentials, and skipping one leaves it unopened', () => {
+    act(replayTour); // on top of whatever the earlier tests collected
+    const before = getState();
+    nav('#/');
+    render(<App />);
+    expect(screen.getByRole('button', { name: /^Open the Starter pack/ })).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Choose a pack' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Skip this pack' }));
+    expect(getState()).toMatchObject({ tour: 1, opened: before.opened, stacks: before.stacks, achievements: before.achievements });
+    expect(screen.getByRole('button', { name: /^Open the Experience pack/ })).toBeTruthy();
+  });
+
+  it('Skip introduction hands over to the carousel with nothing collected', async () => {
+    act(replayTour);
+    const before = getState();
+    nav('#/');
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip introduction' }));
+    expect(getState()).toMatchObject({ tour: TOUR.length, opened: before.opened, stacks: before.stacks, discovered: before.discovered, achievements: before.achievements });
+    expect(await screen.findByRole('group', { name: 'Choose a pack' })).toBeTruthy();
   });
 });
 

@@ -2044,3 +2044,123 @@
   outline-offset: -2px;
 }
 
+
+/* ---------- Guided introduction: four packs dealt into a stack ---------- */
+.tour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 16px 1.25rem;
+}
+.tour-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: min(100%, 34rem);
+}
+.tour-step {
+  margin: 0;
+  font: 600 0.78rem/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.tour-skip-all {
+  flex: none;
+  white-space: nowrap;
+  min-height: 40px;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.88rem;
+}
+.tour-stack {
+  --pw: clamp(160px, calc((100cqh - 250px) * 0.6), 260px);
+  display: grid;
+  place-items: center;
+  padding: 44px 40px 18px 12px; /* room for the packs fanned up and right behind the top one */
+  position: relative;
+}
+/* A soft contact shadow where the stack meets the surface. */
+.tour-stack::before {
+  content: '';
+  grid-area: 1 / 1;
+  align-self: end;
+  width: calc(var(--pw) * 1.05);
+  height: 22px;
+  translate: 6px 10px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--lo) 100%, transparent), transparent);
+  filter: blur(4px);
+}
+.tour-pack {
+  grid-area: 1 / 1;
+  width: var(--pw);
+  transform-origin: 50% 90%;
+}
+/* Packs beneath only need a tight contact shadow; the long drop shadow belongs to the one on top. */
+.tour-pack:not(.is-top) .pack {
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.16), 0 3px 8px rgba(0, 0, 0, 0.12), inset 0 0 0 0.6cqw rgba(255, 255, 255, 0.3);
+}
+.tour-top {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 12px;
+  cursor: pointer;
+  perspective: 900px;
+  -webkit-tap-highlight-color: transparent;
+}
+.tour-top:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+@media (hover: hover) {
+  .tour-top:hover .pack-tilt {
+    translate: 0 -6px;
+  }
+}
+/* One pass of light across the foil as the top pack settles. */
+.tour-pack.is-top .pack-foil {
+  animation: tour-foil 1.4s 0.35s cubic-bezier(0.3, 0, 0.2, 1);
+}
+@keyframes tour-foil {
+  from {
+    background-position: 110% 0%;
+  }
+  to {
+    background-position: -10% 100%;
+  }
+}
+.tour-meta {
+  text-align: center;
+  max-width: 30rem;
+}
+.tour-meta h2 {
+  font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+  margin: 0 0 0.2rem;
+}
+.tour-meta p {
+  margin: 0.2rem 0;
+}
+.tour-meta .row {
+  margin-top: 0.7rem;
+  flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-pack.is-top .pack-foil {
+    animation: none;
+  }
+}
+@media (min-height: 640px), (min-width: 600px) and (min-height: 540px) {
+  [data-layout='app'] .tour {
+    flex: 1;
+    min-height: 0;
+    justify-content: center;
+  }
+  [data-layout='app'] .tour-stack {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+}
