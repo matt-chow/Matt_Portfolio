@@ -1158,7 +1158,7 @@
   --pad: 10px;
   --cols: 1;
   --pw: min(380px, calc((100vw - 48px - 2 * var(--pad) - var(--spine)) / var(--cols)));
-  /* Cover board: the page ground with a breath of indigo, so sheets read as paper laid on it. */
+  /* Cover board: the page ground with a breath of the accent, so sheets read as paper laid on it. */
   --cover: color-mix(in oklab, var(--sunk), var(--accent) 7%);
   position: relative;
   display: grid;
@@ -1431,7 +1431,8 @@
   display: grid;
   place-items: center;
   background: conic-gradient(from 20deg, var(--m1), var(--m2), var(--m1), var(--m2), var(--m1));
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3), inset 0 0 0 3px rgba(255, 255, 255, 0.25);
+  /* Mounted: a metal bezel seated in a recessed collar, lit from the top left like every control. */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 1px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.35), 0 0 0 4px var(--sunk), 0 0 0 5px var(--line);
 }
 .medal > span {
   width: 72%;
@@ -1439,9 +1440,10 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 35% 30%, #4c6be0, #1c2f80);
-  box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.4), inset 0 -2px 4px rgba(0, 0, 0, 0.4);
-  color: #fff;
+  /* Graphite enamel with a faint engine-turned pattern; the signal-orange inlay is its only colour. */
+  background: repeating-radial-gradient(circle, transparent 0 2px, rgba(255, 255, 255, 0.04) 2px 3px), radial-gradient(circle at 35% 30%, #4d514e, #1f2120);
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.3), inset 0 -2px 3px rgba(0, 0, 0, 0.45);
+  color: var(--signal);
   font-weight: 800;
 }
 .medal.big {

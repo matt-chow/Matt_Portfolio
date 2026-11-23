@@ -276,13 +276,14 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.45rem;
+  grid-template-columns: minmax(7rem, 14rem) minmax(60px, 1fr) auto; /* shared by every row, so tracks line up */
+  gap: 0.45rem 0.75rem;
 }
 .lab-bars li {
   display: grid;
-  grid-template-columns: minmax(7rem, 14rem) minmax(60px, 1fr) minmax(3ch, auto);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 0.75rem;
   font-size: 0.9rem;
 }
 .lab-bar-label {
@@ -322,8 +323,11 @@
   }
 }
 @media (max-width: 520px) {
-  .lab-bars li {
+  .lab-bars ul {
     grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .lab-bars li {
+    row-gap: 0.3rem;
   }
   .lab-meter {
     grid-column: 1 / -1;
