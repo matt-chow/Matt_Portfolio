@@ -1,54 +1,82 @@
-/* Environment tokens: soft porcelain (light) and indigo-slate (dark) neumorphism with indigo accents.
-   Depth is shallow on purpose: short shadows, a 1px rim and a top sheen carry the shape.
+/* Environment tokens: a precision-instrument palette. Porcelain and mist (light) or warm graphite (dark) carry ~90%
+   of every surface; signal orange marks the one thing to act on, mint and amber are reserved for data and status.
+   Light falls from the top left everywhere, so every raised edge, pressed well and handle agrees.
    Card and pack artwork use fixed palettes in cards.css and never read these. */
 :root {
-  --ground: #eceef3;
-  --surface: #f4f5f9;
-  --sunk: #e4e7ee;
-  --ink: #14151b;
-  --ink-2: #565a6a;
-  --accent: #4f46e5;
-  --accent-ink: #ffffff;
-  --violet: #7c3aed;
-  --grad: linear-gradient(135deg, #5850ec, #7a4ff0);
+  /* Surfaces */
+  --ground: #f0f0ed; /* porcelain */
+  --surface: #f6f6f3; /* a raised control or panel, a hair brighter than the ground */
+  --sunk: #dcddda; /* mist: wells, tracks, recesses */
+  /* Text */
+  --ink: #1f201e; /* graphite */
+  --ink-2: #5d605c;
+  --ink-3: #868983; /* scale ticks and decoration only, never body text */
+  /* Colour: signal fills the one control to act on; accent is text-weight orange (4.5:1 on porcelain) */
+  --signal: #f1764b;
+  --signal-ink: #1f201e;
+  --accent: #b5481f;
+  --mint: #86b7a1;
+  --amber: #e1bd72;
+  --mint-ink: #3d7a5f; /* text-weight mint and amber for labels */
+  --amber-ink: #8a6417;
   --gold: #b8912a;
-  --hi: rgba(255, 255, 255, 0.9);
-  --lo: rgba(138, 148, 178, 0.26);
-  --edge: rgba(255, 255, 255, 0.75);
-  --sheen: rgba(255, 255, 255, 0.85);
-  --line: rgba(20, 21, 27, 0.09);
-  --raise: 6px 6px 16px var(--lo), -6px -6px 16px var(--hi), inset 0 0 0 1px var(--edge);
-  --raise-sm: 3px 3px 8px var(--lo), -3px -3px 8px var(--hi), inset 0 0 0 1px var(--edge), inset 0 1px 0 var(--sheen);
-  --press: inset 2px 2px 5px var(--lo), inset -2px -2px 5px var(--hi);
-  --r-lg: 24px;
-  --r-md: 16px;
+  /* Light and edges */
+  --hi: rgba(255, 255, 255, 0.92);
+  --lo: rgba(112, 114, 106, 0.26);
+  --edge: rgba(255, 255, 255, 0.7);
+  --sheen: rgba(255, 255, 255, 0.8);
+  --line: rgba(31, 32, 30, 0.1);
+  --line-2: rgba(31, 32, 30, 0.2);
+  /* Elevation: raised panel, raised control, pressed control, recessed well, slider handle */
+  --raise: 4px 4px 12px var(--lo), -4px -4px 12px var(--hi), inset 0 0 0 1px var(--edge);
+  --raise-sm: 2px 2px 5px var(--lo), -2px -2px 5px var(--hi), inset 0 0 0 1px var(--edge), inset 0 1px 0 var(--sheen);
+  --press: inset 1.5px 1.5px 4px var(--lo), inset -1.5px -1.5px 4px var(--hi);
+  --well: inset 1px 1px 3px var(--lo), inset -1px -1px 2px var(--hi), inset 0 0 0 1px var(--line);
+  --handle: 0 1px 2px rgba(0, 0, 0, 0.18), 1px 2px 5px var(--lo), inset 0 1px 0 var(--sheen), inset 0 0 0 1px var(--edge);
+  /* Geometry */
+  --r-lg: 18px;
+  --r-md: 12px;
+  --r-sm: 8px;
+  --r-ctl: 10px; /* buttons and segment wells */
+  --ctl-h: 44px;
+  /* Motion: short and critically damped; nothing overshoots */
+  --dur-press: 120ms;
+  --dur-hover: 160ms;
+  --dur-toggle: 200ms;
+  --dur-panel: 250ms;
+  --dur-chart: 480ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-io: cubic-bezier(0.6, 0, 0.3, 1);
+  /* Type */
   --display: 'Geist', system-ui, sans-serif;
   --ui: 'Geist', system-ui, sans-serif;
   --mono: 'Geist Mono', ui-monospace, monospace;
   --hand: 'Caveat', 'Segoe Print', cursive;
   --athletic: 'Barlow Condensed', 'Arial Narrow', sans-serif;
-  /* Scrollbars: a slate (light) or lavender-grey (dark) capsule that warms to indigo when engaged. */
+  /* Scrollbars: a graphite capsule that warms to signal orange when engaged. */
   --thumb: color-mix(in oklab, var(--ink-2) 42%, transparent);
-  --thumb-hover: color-mix(in oklab, var(--accent) 72%, transparent);
+  --thumb-hover: color-mix(in oklab, var(--signal) 80%, transparent);
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  /* Controls sit a step lighter than the ground and carry a visible rim, so they read as controls. */
-  --ground: #1e2131;
-  --surface: #282c40;
-  --sunk: #181a28;
-  --ink: #eaebf3;
-  --ink-2: #a6aac0;
-  --accent: #9a96ff;
-  --accent-ink: #14162a;
-  --violet: #a78bfa;
-  --grad: linear-gradient(135deg, #5b52f0, #7c5cf4);
+  /* Warm graphite. Controls sit a step lighter than the ground and carry a visible rim, so they read as controls. */
+  --ground: #303331;
+  --surface: #3a3d3b;
+  --sunk: #282a29;
+  --ink: #ecece8;
+  --ink-2: #aeb1ac;
+  --ink-3: #80847f;
+  --accent: #f58e68;
+  --mint-ink: #9cc8b4;
+  --amber-ink: #e6c88a;
   --gold: #d8b55a;
-  --hi: rgba(140, 150, 220, 0.07);
-  --lo: rgba(6, 7, 18, 0.5);
+  --hi: rgba(255, 255, 255, 0.055);
+  --lo: rgba(0, 0, 0, 0.42);
   --edge: rgba(255, 255, 255, 0.07);
-  --sheen: rgba(255, 255, 255, 0.09);
-  --line: rgba(234, 235, 243, 0.1);
+  --sheen: rgba(255, 255, 255, 0.08);
+  --line: rgba(236, 236, 232, 0.1);
+  --line-2: rgba(236, 236, 232, 0.2);
+  --handle: 0 1px 2px rgba(0, 0, 0, 0.4), 1px 2px 5px var(--lo), inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px var(--edge);
   color-scheme: dark;
 }
 
@@ -250,8 +278,8 @@ a {
   left: 16px;
   top: -60px;
   z-index: 100;
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--signal);
+  color: var(--signal-ink);
   padding: 0.6rem 1rem;
   border-radius: var(--r-md);
 }
@@ -280,9 +308,9 @@ a {
 .btn {
   padding: 0.8rem 1.3rem;
   min-height: 44px;
-  background: var(--grad);
-  color: #fff;
-  box-shadow: 3px 3px 8px var(--lo), -3px -3px 8px var(--hi), 0 4px 12px -4px color-mix(in oklab, var(--accent) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: var(--signal);
+  color: var(--signal-ink);
+  box-shadow: 2px 2px 5px var(--lo), -2px -2px 5px var(--hi), inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -1px 0 rgba(0, 0, 0, 0.08);
 }
 .btn-quiet {
   background: var(--surface);
@@ -427,10 +455,7 @@ a {
   box-shadow: var(--raise-sm);
 }
 .brand-stamp span {
-  background: var(--grad);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--accent);
 }
 .brand-text {
   display: flex;
@@ -473,8 +498,8 @@ a {
 }
 .count {
   font: 600 0.72rem var(--mono);
-  background: var(--grad);
-  color: #fff;
+  background: var(--signal);
+  color: var(--signal-ink);
   border-radius: 999px;
   padding: 0.15rem 0.45rem;
 }

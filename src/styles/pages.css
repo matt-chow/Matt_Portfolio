@@ -90,8 +90,8 @@
   top: -14px;
   left: 50%;
   transform: translateX(-50%) rotate(-3deg);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--signal);
+  color: var(--signal-ink);
   font-weight: 700;
   font-size: 0.85rem;
   padding: 0.35rem 0.9rem;
