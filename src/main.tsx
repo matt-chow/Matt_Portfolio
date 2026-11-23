@@ -5,6 +5,7 @@ import { installControlSounds } from './sound';
 import './styles/base.css';
 import './styles/cards.css';
 import './styles/pages.css';
+import './styles/lab.css';
 
 installControlSounds();
 

@@ -1,0 +1,217 @@
+/* --- Lab --- an instrument panel: neutral wells and plates, colour only where it carries meaning. */
+[data-layout='app'] .lab-body {
+  padding: 8px 10px 2rem; /* room for raised shadows */
+  margin-inline: -10px;
+}
+.lab-body {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+.lab-panel {
+  background: var(--surface);
+  border-radius: var(--r-lg);
+  box-shadow: var(--raise-sm);
+  padding: 1rem 1.1rem;
+  min-width: 0;
+}
+.lab-panel h2 {
+  font-size: 1rem;
+  margin: 0 0 0.6rem;
+}
+
+/* Professional: controls, chart, lists. */
+.lab-pro {
+  display: grid;
+  gap: 1rem;
+}
+.lab-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) auto;
+  gap: 0.75rem 2rem;
+  align-items: start;
+}
+.lab-filters {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.lab-filters legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+@media (max-width: 760px) {
+  .lab-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.lab-chart {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.lab-chart svg {
+  display: block;
+  width: 100%;
+  min-width: 680px; /* below this the labels would be too small to read; the panel scrolls instead */
+  height: auto;
+  font-family: var(--ui);
+}
+.lab-year-band {
+  fill: color-mix(in oklab, var(--signal) 9%, transparent);
+}
+.lab-tick line {
+  stroke: var(--line);
+}
+.lab-tick text {
+  font: 500 12px var(--mono);
+  fill: var(--ink-3);
+}
+.lab-tick.on text {
+  fill: var(--ink);
+  font-weight: 700;
+}
+.lab-lane-label {
+  font: 600 11px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  fill: var(--ink-2);
+}
+.lab-thread {
+  fill: none;
+  stroke: var(--tone);
+  stroke-width: 1.5;
+  opacity: 0.45;
+}
+.lab-bar {
+  cursor: pointer;
+}
+.lab-bar rect {
+  fill: var(--sunk);
+  stroke: color-mix(in oklab, var(--tone) 55%, var(--line-2));
+  stroke-width: 1;
+  transition: fill var(--dur-hover) var(--ease);
+}
+.lab-bar.on rect {
+  fill: color-mix(in oklab, var(--tone) 70%, var(--surface));
+  stroke: var(--tone);
+}
+.lab-bar.year-only rect {
+  stroke-dasharray: 3 3;
+}
+.lab-bar:hover rect {
+  stroke-width: 2;
+}
+.lab-bar text {
+  font: 600 11px var(--ui);
+  fill: var(--ink-2);
+  pointer-events: none;
+}
+.lab-bar.on text {
+  fill: var(--ink);
+}
+.lab-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0;
+}
+.lab-key {
+  display: inline-block;
+  width: 22px;
+  height: 10px;
+  border-radius: 5px;
+  border: 1px solid var(--ink-3);
+  margin-left: 0.4rem;
+}
+.lab-key.year-only {
+  border-style: dashed;
+}
+
+.lab-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+.lab-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.lab-list button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-height: var(--ctl-h);
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+  font: 600 0.92rem/1.25 var(--ui);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-hover) var(--ease);
+}
+.lab-list button:hover {
+  background: var(--sunk);
+}
+.lab-list button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.lab-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--tone);
+  translate: 0 -1px;
+}
+.lab-item-meta {
+  font: 500 0.78rem/1.25 var(--mono);
+  color: var(--ink-2);
+  text-align: right;
+}
+@media (max-width: 520px) {
+  .lab-list button {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .lab-item-meta {
+    grid-column: 2;
+    text-align: left;
+  }
+}
+
+.lab-table summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 28px;
+}
+.lab-table table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+}
+.lab-table th,
+.lab-table td {
+  text-align: left;
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.lab-table thead th {
+  font: 600 0.72rem/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+}

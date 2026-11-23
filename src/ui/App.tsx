@@ -10,6 +10,7 @@ import { Opening } from './Opening';
 import { Collection } from './Collection';
 import { Medals } from './Medals';
 import { IndexPage } from './IndexPage';
+import { Lab } from './Lab';
 import { CardDetail } from './CardDetail';
 import { Icon } from './Icons';
 import type { PackId } from '../content/manifest';
@@ -109,6 +110,7 @@ const NAV = [
   { href: '#/', page: '', label: 'Packs' },
   { href: '#/collection', page: 'collection', label: 'Binder' },
   { href: '#/medals', page: 'medals', label: 'Medals' },
+  { href: '#/lab', page: 'lab', label: 'Lab' },
   { href: '#/index', page: 'index', label: 'Index' },
 ];
 
@@ -123,6 +125,7 @@ export function App() {
   else if (route.page === 'collection') page = <Collection tab={route.arg} cat={route.query.get('cat') ?? undefined} />;
   else if (route.page === 'medals') page = <Medals />;
   else if (route.page === 'index') page = <IndexPage />;
+  else if (route.page === 'lab') page = <Lab />;
   else page = <Home />;
 
   // Index reads as a document; every other route is a fixed-viewport app (see .css `data-layout`).
