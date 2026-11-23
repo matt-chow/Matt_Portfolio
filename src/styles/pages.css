@@ -821,9 +821,9 @@
   display: flex;
   gap: var(--gap);
   padding: var(--pad);
-  border-radius: 999px;
+  border-radius: var(--r-md);
   background: var(--sunk);
-  box-shadow: var(--press);
+  box-shadow: var(--well);
 }
 .view-pill {
   position: absolute;
@@ -831,11 +831,11 @@
   left: var(--pad);
   width: var(--w);
   height: var(--w);
-  border-radius: 999px;
+  border-radius: calc(var(--r-md) - 5px);
   background: var(--surface);
-  box-shadow: var(--raise-sm), 0 2px 8px -3px color-mix(in oklab, var(--accent) 35%, transparent);
+  box-shadow: var(--raise-sm);
   translate: calc(var(--i) * (var(--w) + var(--gap))) 0;
-  transition: translate 220ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: translate var(--dur-panel) var(--ease);
 }
 .chip-icon {
   width: 38px;
@@ -913,10 +913,10 @@
   color: var(--ink);
   background: var(--sunk);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-md);
   min-height: 48px; /* matches the 5px-padded chip tracks */
   padding: 0 1rem 0 2.4rem;
-  box-shadow: var(--press);
+  box-shadow: var(--well);
 }
 .search input {
   width: 100%;
@@ -939,7 +939,7 @@
   min-height: 48px; /* matches the 5px-padded chip tracks */
   padding: 0 0.85rem 0 0.95rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-md);
   background: var(--surface);
   box-shadow: var(--raise-sm);
   color: var(--ink);
@@ -1973,7 +1973,7 @@
   flex-wrap: wrap;
   margin-top: 0.7rem !important;
 }
-/* A sunken track; chips lift on hover, sink when pressed and sit raised in indigo when chosen. */
+/* A sunken track; chips lift on hover, sink when pressed and sit raised and marked in orange when chosen. */
 .pack-picker,
 .cat-row {
   display: flex;
@@ -1983,9 +1983,9 @@
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
-  border-radius: 999px;
+  border-radius: var(--r-md);
   background: var(--sunk);
-  box-shadow: var(--press);
+  box-shadow: var(--well);
 }
 .pack-picker::-webkit-scrollbar,
 .cat-row::-webkit-scrollbar {
@@ -1999,7 +1999,7 @@
   cursor: pointer;
   padding: 0 0.8rem;
   min-height: 38px;
-  border-radius: 999px;
+  border-radius: calc(var(--r-md) - 5px);
   font-weight: 600;
   font-size: 0.88rem;
   color: var(--ink-2);
