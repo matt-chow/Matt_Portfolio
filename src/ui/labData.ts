@@ -1,4 +1,6 @@
 import { cards, type CardContent } from '../content/manifest';
+import { cardsInPack, packs, parseKey, variantKey } from '../engine/packs';
+import type { Grade, State } from '../engine/state';
 import { category } from './Collection';
 
 /**
@@ -63,4 +65,36 @@ export function smoothPath(pts: [number, number][]): string {
     d += ` C${mx},${y0} ${mx},${y1} ${x1},${y1}`;
   }
   return d;
+}
+
+/**
+ * Collector: read-only views of the save. Only what the save records is shown; per-opening history is not stored,
+ * so pack openings are totals and nothing else.
+ */
+export function collectorStats(s: State) {
+  const byPack = packs.map((p) => {
+    const ids = cardsInPack(p.id).map((c) => c.id);
+    const has = (key: string) => ids.includes(parseKey(key).cardId);
+    const keys = Object.keys(s.discovered).filter(has);
+    const copies = p.tiers.map((t) => {
+      const stack = ids.reduce((n, id) => n + (s.stacks[variantKey(id, t.id)] ?? 0), 0);
+      return { tier: t, count: stack + s.slabs.filter((x) => x.tier === t.id && ids.includes(x.cardId)).length };
+    });
+    return {
+      pack: p,
+      cards: ids.length,
+      cardsFound: new Set(keys.map((k) => parseKey(k).cardId)).size,
+      variants: ids.length * p.tiers.length,
+      variantsFound: keys.length,
+      copies,
+      opened: s.opened[p.id] ?? 0,
+    };
+  });
+  const grades = (['misprint', 8, 9, 10] as Grade[]).map((g) => ({ grade: g, count: s.slabs.filter((x) => x.grade === g).length }));
+  const duplicates = Object.entries(s.stacks)
+    .filter(([, n]) => n > 1)
+    .map(([key, n]) => ({ ...parseKey(key), extra: n - 1 }))
+    .sort((a, b) => b.extra - a.extra);
+  const discoveries = Object.values(s.discovered).sort((a, b) => a - b);
+  return { byPack, grades, duplicates, discoveries };
 }

@@ -125,7 +125,7 @@ export function App() {
   else if (route.page === 'collection') page = <Collection tab={route.arg} cat={route.query.get('cat') ?? undefined} />;
   else if (route.page === 'medals') page = <Medals />;
   else if (route.page === 'index') page = <IndexPage />;
-  else if (route.page === 'lab') page = <Lab />;
+  else if (route.page === 'lab') page = <Lab mode={route.arg} />;
   else page = <Home />;
 
   // Index reads as a document; every other route is a fixed-viewport app (see .css `data-layout`).

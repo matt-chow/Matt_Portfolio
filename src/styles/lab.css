@@ -215,3 +215,153 @@
   letter-spacing: 0.06em;
   color: var(--ink-2);
 }
+
+/* Collector: readouts like an instrument's display, a dial to pick the chart, plain meters. */
+.lab-col {
+  display: grid;
+  gap: 1rem;
+}
+.lab-readouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+.lab-readout {
+  background: var(--sunk);
+  box-shadow: var(--well);
+  border-radius: var(--r-md);
+  padding: 0.7rem 0.9rem;
+}
+.lab-readout dt {
+  font: 600 0.7rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.lab-readout dd {
+  margin: 0.35rem 0 0;
+  font: 700 1.5rem/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.lab-col-main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+.lab-dial {
+  display: grid;
+  justify-items: center;
+  padding: 1rem 0.5rem 0.25rem;
+}
+@media (max-width: 760px) {
+  .lab-col-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.lab-bars + .lab-bars {
+  margin-top: 0.9rem;
+}
+.lab-bars h3 {
+  font: 600 0.72rem/1 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  margin: 0 0 0.35rem;
+}
+.lab-bars ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.lab-bars li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 14rem) minmax(60px, 1fr) minmax(3ch, auto);
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.9rem;
+}
+.lab-bar-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lab-bar-value {
+  font: 600 0.82rem/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  text-align: right;
+}
+.lab-meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sunk);
+  box-shadow: var(--well);
+  overflow: hidden;
+}
+.lab-meter i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left;
+  scale: var(--v) 1;
+  background: var(--ink-2);
+  border-radius: inherit;
+  transition: scale var(--dur-chart) var(--ease-io);
+}
+.lab-bars li.top .lab-meter i {
+  background: var(--amber);
+}
+@starting-style {
+  .lab-meter i {
+    scale: 0 1;
+  }
+}
+@media (max-width: 520px) {
+  .lab-bars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .lab-meter {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+.lab-na {
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line-2);
+  background: repeating-linear-gradient(-45deg, transparent 0 6px, color-mix(in oklab, var(--ink) 4%, transparent) 6px 7px);
+  font-size: 0.88rem;
+  color: var(--ink-2);
+}
+.lab-na b {
+  color: var(--ink);
+}
+.lab-found {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0.4rem 0 0.6rem;
+}
+.lab-axis {
+  stroke: var(--line-2);
+}
+.lab-axis-label {
+  font: 600 12px var(--mono);
+  fill: var(--ink-2);
+}
+.lab-found-line {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 2;
+}
+.lab-found-dot {
+  fill: var(--surface);
+  stroke: var(--signal);
+  stroke-width: 1.5;
+}

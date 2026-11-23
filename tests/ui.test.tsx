@@ -365,3 +365,34 @@ describe('locked cards and finish previews', () => {
     expect(screen.queryByRole('button', { name: /Favourite/ })).toBeNull(); // only offered on a finish you own
   });
 });
+
+describe('lab', () => {
+  it('opens the professional timeline from the nav, and a milestone opens its card', () => {
+    act(() => initialState());
+    nav('#/lab');
+    render(<App />);
+    expect(screen.getByRole('link', { name: 'Lab' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('slider', { name: 'Year' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('switch', { name: 'Experience' }));
+    expect(screen.queryByRole('button', { name: /^Infrastructure Canada/ })).toBeNull();
+    fireEvent.click(screen.getByRole('switch', { name: 'Experience' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Infrastructure Canada, Experience/ }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('collector mode reads the save without changing it, and marks missing history as missing', () => {
+    act(() => ({ ...initialState(), opened: { starter: 2 }, stacks: { [variantKey('profile', 'ink')]: 3 }, discovered: { [variantKey('profile', 'ink')]: 1 } }));
+    const before = JSON.stringify(getState());
+    nav('#/lab/collector');
+    render(<App />);
+    const dial = screen.getByRole('slider', { name: 'Chart' });
+    fireEvent.keyDown(dial, { key: 'ArrowRight' });
+    fireEvent.keyDown(dial, { key: 'ArrowRight' });
+    expect(dial.getAttribute('aria-valuetext')).toBe('Packs');
+    expect(screen.getByText(/Opening history: not recorded/)).toBeTruthy();
+    fireEvent.keyDown(dial, { key: 'ArrowRight' });
+    fireEvent.keyDown(dial, { key: 'ArrowRight' });
+    expect(screen.getByText('+2')).toBeTruthy();
+    expect(JSON.stringify(getState())).toBe(before);
+  });
+});

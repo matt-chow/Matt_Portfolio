@@ -1,8 +1,12 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { useOpenDetail } from './App';
-import { Slider, Toggle } from './Controls';
-import { inYear, milestones, smoothPath, type Lane, type Milestone } from './labData';
+import { cardById } from '../content/manifest';
+import { packById } from '../engine/packs';
+import { useStore } from '../store';
+import { go, useOpenDetail } from './App';
+import { Rotary, Slider, Toggle } from './Controls';
+import { gradeWord } from './Slab';
+import { collectorStats, inYear, milestones, smoothPath, type Lane, type Milestone } from './labData';
 
 const LANES: { id: Lane; label: string; tone: string }[] = [
   { id: 'experience', label: 'Experience', tone: 'var(--signal)' },
@@ -12,18 +16,24 @@ const LANES: { id: Lane; label: string; tone: string }[] = [
 ];
 const laneOf = (id: Lane) => LANES.find((l) => l.id === id)!;
 
-export function Lab() {
+export function Lab({ mode }: { mode?: string }) {
+  const collector = mode === 'collector';
   return (
     <div className="page lab">
       <div className="page-head">
         <div>
           <h1>Lab</h1>
-          <p className="muted">Career and projects on one timeline, read from the dates written on each card.</p>
+          <p className="muted">
+            {collector ? "Your collection, measured from this browser's save. Nothing here changes it." : 'Career and projects on one timeline, read from the dates written on each card.'}
+          </p>
         </div>
+        <fieldset className="seg">
+          <legend className="sr-only">Lab mode</legend>
+          <label><input type="radio" name="lab-mode" checked={!collector} onChange={() => go('#/lab')} /><span>Professional</span></label>
+          <label><input type="radio" name="lab-mode" checked={collector} onChange={() => go('#/lab/collector')} /><span>Collector</span></label>
+        </fieldset>
       </div>
-      <div className="lab-body scroll-y">
-        <Professional />
-      </div>
+      <div className="lab-body scroll-y">{collector ? <Collector /> : <Professional />}</div>
     </div>
   );
 }
@@ -157,5 +167,148 @@ function MilestoneList({ items }: { items: Milestone[] }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+const VIEWS = [
+  { value: 'completion', label: 'Sets' },
+  { value: 'rarity', label: 'Rarity' },
+  { value: 'packs', label: 'Packs' },
+  { value: 'grades', label: 'Grades' },
+  { value: 'dupes', label: 'Dupes' },
+  { value: 'found', label: 'Found' },
+];
+const when = (t: number) => new Date(t).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+function Collector() {
+  const s = useStore();
+  const c = useMemo(() => collectorStats(s), [s]);
+  const [view, setView] = useState('completion');
+  const sum = (f: (p: (typeof c.byPack)[number]) => number) => c.byPack.reduce((n, p) => n + f(p), 0);
+  const readouts = [
+    ['Cards found', `${sum((p) => p.cardsFound)}/${sum((p) => p.cards)}`],
+    ['Packs opened', sum((p) => p.opened)],
+    ['Slabs', s.slabs.length],
+    ['Extra copies', c.duplicates.reduce((n, d) => n + d.extra, 0)],
+  ] as const;
+  const top = (xs: number[]) => Math.max(1, ...xs);
+  return (
+    <section className="lab-col" aria-label="Collector analytics">
+      <dl className="lab-readouts">
+        {readouts.map(([k, v]) => (
+          <div key={k} className="lab-readout"><dt>{k}</dt><dd>{v}</dd></div>
+        ))}
+      </dl>
+      <div className="lab-col-main">
+        <div className="lab-panel lab-dial">
+          <Rotary label="Chart" stops={VIEWS} value={view} onChange={setView} />
+        </div>
+        <div className="lab-panel lab-view">
+          {view === 'completion' && (
+            <Bars title="Set completion" note="Cards found in each pack, and how many of their finishes." rows={c.byPack.map((p) => ({ key: p.pack.id, label: p.pack.name, value: p.cardsFound, max: p.cards, text: `${p.cardsFound}/${p.cards} cards · ${p.variantsFound}/${p.variants} finishes` }))} />
+          )}
+          {view === 'rarity' && (
+            <>
+              <h2>Copies by rarity</h2>
+              <p className="muted small">Every copy you hold, loose or slabbed, by the finish it was pulled in, common to rarest.</p>
+              {c.byPack.map((p) => (
+                <Bars key={p.pack.id} sub={p.pack.name} rows={p.copies.map((x, i) => ({ key: x.tier.id, label: x.tier.label, value: x.count, max: top(p.copies.map((y) => y.count)), text: String(x.count), top: i === p.copies.length - 1 }))} />
+              ))}
+            </>
+          )}
+          {view === 'packs' && (
+            <>
+              <Bars title="Packs opened" note="Total openings of each pack." rows={c.byPack.map((p) => ({ key: p.pack.id, label: p.pack.name, value: p.opened, max: top(c.byPack.map((x) => x.opened)), text: String(p.opened) }))} />
+              <p className="lab-na"><b>Opening history: not recorded.</b> The save keeps one total per pack, not a dated log, so there is no openings-over-time chart. That is missing data, not zero.</p>
+            </>
+          )}
+          {view === 'grades' && (
+            <Bars title="Grades" note={s.slabs.length ? 'Every slab by the grade it received.' : 'No cards graded yet. Grade one from its detail view.'} rows={c.grades.map((g) => ({ key: String(g.grade), label: g.grade === 'misprint' ? 'Error' : `${g.grade} · ${gradeWord(g.grade)}`, value: g.count, max: top(c.grades.map((x) => x.count)), text: String(g.count) }))} />
+          )}
+          {view === 'dupes' &&
+            (c.duplicates.length ? (
+              <Bars
+                title="Duplicates"
+                note={`Loose copies beyond the first of each card and finish${c.duplicates.length > 12 ? '; the 12 largest' : ''}.`}
+                rows={c.duplicates.slice(0, 12).map((d) => {
+                  const card = cardById.get(d.cardId);
+                  const tier = card && packById.get(card.pack)?.tiers.find((t) => t.id === d.tier)?.label;
+                  return { key: `${d.cardId}|${d.tier}`, label: `${card?.title ?? d.cardId} · ${tier ?? d.tier}`, value: d.extra, max: c.duplicates[0].extra, text: `+${d.extra}` };
+                })}
+              />
+            ) : (
+              <>
+                <h2>Duplicates</h2>
+                <p className="muted small">No duplicates yet: every copy you hold is the first of its card and finish.</p>
+              </>
+            ))}
+          {view === 'found' && <Discoveries times={c.discoveries} />}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type Row = { key: string; label: string; value: number; max: number; text: string; top?: boolean };
+
+/** Horizontal meters. Each row prints its own value, so the list reads the same without the bars. */
+function Bars({ title, sub, note, rows }: { title?: string; sub?: string; note?: string; rows: Row[] }) {
+  return (
+    <div className="lab-bars">
+      {title && <h2>{title}</h2>}
+      {sub && <h3>{sub}</h3>}
+      {note && <p className="muted small">{note}</p>}
+      <ul>
+        {rows.map((r) => (
+          <li key={r.key} className={r.top ? 'top' : undefined}>
+            <span className="lab-bar-label">{r.label}</span>
+            <span className="lab-meter" aria-hidden="true"><i style={{ '--v': r.max ? r.value / r.max : 0 } as CSSProperties} /></span>
+            <span className="lab-bar-value">{r.text}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+const DW = 640, DH = 220, DP = 28;
+
+/** Cumulative finishes discovered, from each one's first-pulled time. */
+function Discoveries({ times }: { times: number[] }) {
+  const reduce = useReducedMotion();
+  if (!times.length) {
+    return (
+      <>
+        <h2>Discoveries over time</h2>
+        <p className="muted small">Nothing discovered yet. Each new card and finish lands here with the time it was first pulled.</p>
+      </>
+    );
+  }
+  // Pulls from one opening share a moment; collapse them into one step.
+  const steps: { t: number; n: number }[] = [];
+  times.forEach((t, i) => (steps.at(-1)?.t === t ? (steps.at(-1)!.n = i + 1) : steps.push({ t, n: i + 1 })));
+  const t0 = steps[0].t, t1 = steps.at(-1)!.t, total = times.length;
+  const x = (t: number) => (t1 === t0 ? DW / 2 : DP + ((t - t0) / (t1 - t0)) * (DW - DP * 2));
+  const y = (n: number) => DH - DP - (n / total) * (DH - DP * 2);
+  const pts = steps.map((p) => [x(p.t), y(p.n)] as [number, number]);
+  return (
+    <>
+      <h2>Discoveries over time</h2>
+      <p className="muted small">{total} finishes found across {steps.length} {steps.length === 1 ? 'moment' : 'moments'}, from {when(t0)}{t1 > t0 ? ` to ${when(t1)}` : ''}.</p>
+      <svg className="lab-found" viewBox={`0 0 ${DW} ${DH}`} role="img" aria-label={`Cumulative discoveries rising to ${total}. The table view lists each step.`}>
+        <line className="lab-axis" x1={DP} x2={DW - DP} y1={DH - DP} y2={DH - DP} />
+        <line className="lab-axis" x1={DP} x2={DP} y1={DP} y2={DH - DP} />
+        <text className="lab-axis-label" x={DP + 6} y={DP + 4}>{total}</text>
+        <motion.path className="lab-found-line" d={smoothPath(pts)} initial={reduce ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.48, ease: [0.6, 0, 0.3, 1] }} />
+        {pts.map(([px, py], i) => <circle key={i} cx={px} cy={py} r={3.5} className="lab-found-dot" />)}
+      </svg>
+      <details className="lab-table">
+        <summary>Table view</summary>
+        <table>
+          <thead><tr><th scope="col">First pulled</th><th scope="col">Total found</th></tr></thead>
+          <tbody>{steps.map((p) => <tr key={p.t}><td>{when(p.t)}</td><td>{p.n}</td></tr>)}</tbody>
+        </table>
+      </details>
+    </>
   );
 }
