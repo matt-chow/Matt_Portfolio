@@ -25,8 +25,8 @@ export function Slider<T>({ label, stops, value, onChange, format }: { label: st
         value={i}
         aria-valuetext={format ? format(stops[i]) : stops[i].label}
         onChange={(e) => {
-          sfx.detent();
           onChange(stops[+e.target.value].value);
+          sfx.detent(); // after the change, so a volume slider previews its new level
         }}
       />
       <ol className="slider-stops" aria-hidden="true">

@@ -11,14 +11,25 @@ function audio() {
   return ctx;
 }
 
-/** Gain per volume step (off, low, medium, high); medium plays every effect as tuned. */
-const LEVELS = [0, 0.45, 1, 1.7];
+/** Master gain at full volume. The default (7) plays every effect at 2.5x its tuned level. */
+const BOOST = 2.5 / 0.7;
 let master: GainNode | undefined;
 
-/** Every effect plays through one master gain, set from the current volume each time a sound starts. */
+/**
+ * Every effect plays through one master gain, set from the current volume each time a sound starts, then a limiter,
+ * so stacked reveal notes at the top of the slider squash instead of clipping.
+ */
 function bus(a: AudioContext) {
-  if (!master) (master = a.createGain()).connect(a.destination);
-  master.gain.value = LEVELS[getState().settings.volume];
+  if (!master) {
+    const limit = a.createDynamicsCompressor();
+    limit.threshold.value = -3;
+    limit.knee.value = 0;
+    limit.ratio.value = 20;
+    limit.attack.value = 0.002;
+    limit.release.value = 0.1;
+    (master = a.createGain()).connect(limit).connect(a.destination);
+  }
+  master.gain.value = (getState().settings.volume / 10) * BOOST;
   return master;
 }
 

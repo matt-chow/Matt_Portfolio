@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useState, type M
 import { flushSync } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { achievementById } from '../engine/achievements';
-import { setFlag, updateSettings, VOLUMES } from '../engine/state';
+import { setFlag, updateSettings } from '../engine/state';
 import { act, onAchievements, useStore } from '../store';
 import { sfx } from '../sound';
 import { Home } from './Home';
@@ -13,6 +13,7 @@ import { IndexPage } from './IndexPage';
 import { Lab } from './Lab';
 import { CardDetail } from './CardDetail';
 import { Icon } from './Icons';
+import { Slider } from './Controls';
 import type { PackId } from '../content/manifest';
 
 export function parseRoute(hash: string) {
@@ -46,13 +47,17 @@ export const useOpenDetail = () => useContext(DetailCtx);
 
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const VOLUME_WORDS = ['off', 'low', 'medium', 'high'];
 const WAVES = ['M16 9.5a3.5 3.5 0 0 1 0 5', 'M18 7.5a6.5 6.5 0 0 1 0 9', 'M20 5.5a9.5 9.5 0 0 1 0 13'];
 
-/** One press steps the volume like a detented knob: off, low, medium, high, then back to off. A tick plays at the new level. */
-function stepVolume() {
-  act((s) => updateSettings(s, { volume: VOLUMES[(s.settings.volume + 1) % VOLUMES.length] }));
-  sfx.tick();
+const VOLUME_STOPS = Array.from({ length: 11 }, (_, k) => ({ value: k, label: String(k) }));
+const volumeText = (v: number) => (v ? `${v * 10}%` : 'off');
+
+/** The volume panel opens in the top layer, pinned under its button. */
+function placeVolume(e: MouseEvent<HTMLButtonElement>) {
+  const r = e.currentTarget.getBoundingClientRect();
+  const panel = document.getElementById('volume')!;
+  panel.style.top = `${r.bottom + 8}px`;
+  panel.style.right = `${Math.max(16, innerWidth - r.right)}px`;
 }
 
 function toggleTheme(e: MouseEvent<HTMLButtonElement>) {
@@ -169,12 +174,15 @@ export function App() {
           })}
         </nav>
         <div className="controls">
-          <button className="icon-btn vol" onClick={stepVolume} data-off={!vol || undefined} data-tip={`Sound: ${VOLUME_WORDS[vol]}`} aria-label={`Sound: ${VOLUME_WORDS[vol]}. Change volume`}>
+          <button className="icon-btn" popoverTarget="volume" onClick={placeVolume} data-off={!vol || undefined} aria-label={`Volume: ${volumeText(vol)}`}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 9h4l5-4v14l-5-4H4Z" />
-              {vol ? WAVES.slice(0, vol).map((d) => <path key={d} d={d} />) : <path d="m16 9 5 6m0-6-5 6" />}
+              {vol ? WAVES.slice(0, Math.ceil(vol / 3.4)).map((d) => <path key={d} d={d} />) : <path d="m16 9 5 6m0-6-5 6" />}
             </svg>
           </button>
+          <div id="volume" popover="auto" className="vol-panel">
+            <Slider label="Volume" stops={VOLUME_STOPS} value={vol} onChange={(v) => act((s) => updateSettings(s, { volume: v }))} format={(x) => volumeText(x.value)} />
+          </div>
           <button className="icon-btn" onClick={toggleTheme} aria-label="Switch light or dark lighting">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" /><path d="M12 7a5 5 0 0 0 0 10Z" className="fill" /></svg>
           </button>

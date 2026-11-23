@@ -367,17 +367,16 @@ describe('locked cards and finish previews', () => {
 });
 
 describe('volume', () => {
-  it('steps the top-bar sound button through off, low, medium and high', () => {
+  it('sets the volume from the slider under the top-bar sound button', () => {
     act(() => initialState());
     nav('#/');
     render(<App />);
-    const seen = [0, 1, 2, 3].map(() => {
-      const btn = screen.getByRole('button', { name: /^Sound:/ });
-      fireEvent.click(btn);
-      return getState().settings.volume;
-    });
-    expect(seen).toEqual([3, 0, 1, 2]);
-    expect(screen.getByRole('button', { name: 'Sound: medium. Change volume' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Volume: 70%' })).toBeTruthy();
+    const slider = screen.getByLabelText('Volume');
+    fireEvent.change(slider, { target: { value: '3' } });
+    expect(getState().settings.volume).toBe(3);
+    fireEvent.change(slider, { target: { value: '0' } });
+    expect(screen.getByRole('button', { name: 'Volume: off' }).hasAttribute('data-off')).toBe(true);
   });
 });
 

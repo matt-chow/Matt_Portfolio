@@ -1060,3 +1060,17 @@ a {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* Volume: a small plate pinned under the sound button, holding the recessed slider. */
+.vol-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(300px, calc(100vw - 32px));
+  padding: 0.9rem 1rem 0.4rem;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--raise), 0 8px 24px rgba(20, 21, 19, 0.18);
+}
