@@ -1105,6 +1105,10 @@
   line-height: 1.3;
   text-align: center;
   text-wrap: balance;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  min-height: 0; /* the 5:7 ratio wins over a long title, so every pocket, and every binder page, is the same height */
+  overflow: hidden;
   transition: box-shadow 0.2s;
 }
 .card-slot svg {
@@ -1207,6 +1211,10 @@
 .face-back {
   transform: rotateY(180deg);
 }
+/* The front face stays in flow, so the turning sheet holds the book's height when both pages beneath it are boards. */
+.leaf > .face:first-child {
+  position: relative;
+}
 .leaf .sheet {
   box-shadow: inset 0 1px 0 var(--sheen), 0 10px 24px -10px var(--lo);
 }
@@ -1244,7 +1252,7 @@
   margin: 0;
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* a long locked title must not widen its column and grow the page */
   align-content: start;
   gap: clamp(6px, 1.1vw, 11px);
   padding: 14px 14px 22px;
@@ -1928,6 +1936,11 @@
   }
   .sheet {
     padding: 8px 8px 18px;
+  }
+  .sheet .card-slot {
+    gap: 0.35rem;
+    padding: 8%;
+    font-size: 0.68rem;
   }
 }
 
