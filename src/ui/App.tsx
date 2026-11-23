@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useState, type M
 import { flushSync } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { achievementById } from '../engine/achievements';
-import { setFlag, updateSettings } from '../engine/state';
+import { setFlag, updateSettings, VOLUMES } from '../engine/state';
 import { act, onAchievements, useStore } from '../store';
 import { sfx } from '../sound';
 import { Home } from './Home';
@@ -45,6 +45,15 @@ const DetailCtx = createContext<(d: Detail) => void>(() => {});
 export const useOpenDetail = () => useContext(DetailCtx);
 
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const VOLUME_WORDS = ['off', 'low', 'medium', 'high'];
+const WAVES = ['M16 9.5a3.5 3.5 0 0 1 0 5', 'M18 7.5a6.5 6.5 0 0 1 0 9', 'M20 5.5a9.5 9.5 0 0 1 0 13'];
+
+/** One press steps the volume like a detented knob: off, low, medium, high, then back to off. A tick plays at the new level. */
+function stepVolume() {
+  act((s) => updateSettings(s, { volume: VOLUMES[(s.settings.volume + 1) % VOLUMES.length] }));
+  sfx.tick();
+}
 
 function toggleTheme(e: MouseEvent<HTMLButtonElement>) {
   const root = document.documentElement;
@@ -118,6 +127,7 @@ export function App() {
   const route = useRoute();
   const s = useStore();
   const [detail, setDetail] = useState<Detail>(null);
+  const vol = s.settings.volume;
   const owned = Object.values(s.stacks).reduce((a, b) => a + b, 0) + s.slabs.length;
 
   let page;
@@ -159,8 +169,11 @@ export function App() {
           })}
         </nav>
         <div className="controls">
-          <button className="icon-btn" onClick={() => act((s) => updateSettings(s, { muted: !s.settings.muted }))} aria-pressed={!s.settings.muted} aria-label={s.settings.muted ? 'Sound off. Turn sound on' : 'Sound on. Turn sound off'}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4Z" />{s.settings.muted ? <path d="m16 9 5 6m0-6-5 6" /> : <path d="M16 8a5 5 0 0 1 0 8m2.5-10.5a8.5 8.5 0 0 1 0 13" />}</svg>
+          <button className="icon-btn vol" onClick={stepVolume} data-off={!vol || undefined} data-tip={`Sound: ${VOLUME_WORDS[vol]}`} aria-label={`Sound: ${VOLUME_WORDS[vol]}. Change volume`}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9h4l5-4v14l-5-4H4Z" />
+              {vol ? WAVES.slice(0, vol).map((d) => <path key={d} d={d} />) : <path d="m16 9 5 6m0-6-5 6" />}
+            </svg>
           </button>
           <button className="icon-btn" onClick={toggleTheme} aria-label="Switch light or dark lighting">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" /><path d="M12 7a5 5 0 0 0 0 10Z" className="fill" /></svg>

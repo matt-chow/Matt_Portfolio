@@ -5,10 +5,21 @@ import { getState } from './store';
 let ctx: AudioContext | undefined;
 
 function audio() {
-  if (getState().settings.muted || typeof AudioContext === 'undefined') return;
+  if (!getState().settings.volume || typeof AudioContext === 'undefined') return;
   ctx ??= new AudioContext();
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
+}
+
+/** Gain per volume step (off, low, medium, high); medium plays every effect as tuned. */
+const LEVELS = [0, 0.45, 1, 1.7];
+let master: GainNode | undefined;
+
+/** Every effect plays through one master gain, set from the current volume each time a sound starts. */
+function bus(a: AudioContext) {
+  if (!master) (master = a.createGain()).connect(a.destination);
+  master.gain.value = LEVELS[getState().settings.volume];
+  return master;
 }
 
 function tone(freq: number, at: number, dur: number, type: OscillatorType = 'sine', gain = 0.08) {
@@ -20,7 +31,7 @@ function tone(freq: number, at: number, dur: number, type: OscillatorType = 'sin
   o.frequency.value = freq;
   g.gain.setValueAtTime(gain, a.currentTime + at);
   g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + at + dur);
-  o.connect(g).connect(a.destination);
+  o.connect(g).connect(bus(a));
   o.start(a.currentTime + at);
   o.stop(a.currentTime + at + dur);
 }
@@ -39,7 +50,7 @@ function noise(dur: number, from: number, to: number, gain = 0.12) {
   f.frequency.setValueAtTime(from, a.currentTime);
   f.frequency.exponentialRampToValueAtTime(to, a.currentTime + dur);
   g.gain.value = gain;
-  src.connect(f).connect(g).connect(a.destination);
+  src.connect(f).connect(g).connect(bus(a));
   src.start();
 }
 
@@ -67,7 +78,7 @@ function puff(dur: number, freq: number, q: number, gain: number, { at = 0, atta
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(gain, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(hi).connect(band).connect(g).connect(a.destination);
+  src.connect(hi).connect(band).connect(g).connect(bus(a));
   src.start(t);
   src.stop(t + dur + 0.02);
 }
@@ -114,7 +125,7 @@ function startVoice(a: AudioContext): Voice {
   out.gain.value = 0;
   hiss.connect(hissGain).connect(hi);
   crackle.connect(hi);
-  hi.connect(band).connect(out).connect(a.destination);
+  hi.connect(band).connect(out).connect(bus(a));
   // Body: coarser, sparser creases of the film itself, kept in the mids (highpass 900) so it adds substance but no bass.
   const grit = a.createBufferSource();
   grit.buffer = crackleBuffer(a, 1.7, 320, 0.0012);
@@ -140,7 +151,7 @@ function startVoice(a: AudioContext): Voice {
  * crackle runs, so a slow pull ticks and a fast one zips. Call every frame; 0 glides it out and frees it shortly after.
  */
 function tearing(force: number) {
-  if (getState().settings.muted || force < 0.02) force = 0;
+  if (!getState().settings.volume || force < 0.02) force = 0;
   if (!voice) {
     const a = force ? audio() : undefined;
     if (!a) return;
@@ -167,6 +178,8 @@ function tearing(force: number) {
 }
 
 let lastKey = 0;
+/** Lift for the control sounds (keys and detents) so they read clearly; still below the card and pack sounds. */
+const UI = 2.5;
 let lastDetent = 0;
 
 /** One detent of a slider or encoder: a tiny dry tick, lighter than a key press, at most one per 28 ms when swept fast. */
@@ -175,8 +188,8 @@ function detent() {
   if (now - lastDetent < 28) return;
   lastDetent = now;
   const v = 0.96 + Math.random() * 0.08;
-  puff(0.007, 3900 * v, 1.4, 0.016, { attack: 0.0004, hp: 1600 });
-  tone(2100 * v, 0, 0.012, 'sine', 0.006);
+  puff(0.007, 3900 * v, 1.4, 0.016 * UI, { attack: 0.0004, hp: 1600 });
+  tone(2100 * v, 0, 0.012, 'sine', 0.006 * UI);
 }
 
 /**
@@ -188,11 +201,11 @@ function key(kind: 'press' | 'release' | 'select') {
   if (now - lastKey < 45) return; // rapid clicks: at most one voice per 45 ms, so presses never stack
   lastKey = now;
   const v = 0.97 + Math.random() * 0.06; // minimal pitch drift so repeats don't sound sampled
-  if (kind === 'release') return puff(0.009, 5600 * v, 1.3, 0.007, { attack: 0.0005, hp: 2400 });
+  if (kind === 'release') return puff(0.009, 5600 * v, 1.3, 0.007 * UI, { attack: 0.0005, hp: 2400 });
   const bright = kind === 'select';
-  puff(0.014, (bright ? 4600 : 3200) * v, 1.1, bright ? 0.022 : 0.018, { attack: 0.0006, hp: 1200 });
-  tone((bright ? 1760 : 1180) * v, 0, 0.022, 'sine', bright ? 0.011 : 0.008);
-  tone(330 * v, 0, 0.018, 'sine', 0.012);
+  puff(0.014, (bright ? 4600 : 3200) * v, 1.1, (bright ? 0.022 : 0.018) * UI, { attack: 0.0006, hp: 1200 });
+  tone((bright ? 1760 : 1180) * v, 0, 0.022, 'sine', (bright ? 0.011 : 0.008) * UI);
+  tone(330 * v, 0, 0.018, 'sine', 0.012 * UI);
 }
 
 const CONTROL = 'button, a.btn, .nav-pill, [role="option"], [role="tab"], label:has(> input[type="radio"]), label:has(> input[type="checkbox"])';

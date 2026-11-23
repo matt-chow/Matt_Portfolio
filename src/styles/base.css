@@ -330,7 +330,7 @@ a {
 .icon-btn:active,
 .nav-pill:active,
 .nav-pill[aria-current='page'],
-.icon-btn[aria-pressed='false'] {
+.icon-btn[data-off] {
   box-shadow: var(--press);
 }
 .btn:active:not(:disabled),

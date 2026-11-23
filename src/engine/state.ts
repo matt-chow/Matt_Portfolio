@@ -31,9 +31,13 @@ export interface State {
   flags: Record<string, boolean>;
   achievements: Record<string, number>;
   equipped: { back: string; frame: string };
-  settings: { theme?: 'light' | 'dark'; muted: boolean };
+  settings: { theme?: 'light' | 'dark'; volume: Volume };
   lastOpening?: Opening;
 }
+
+/** Sound level steps: off, low, medium, high. */
+export const VOLUMES = [0, 1, 2, 3] as const;
+export type Volume = (typeof VOLUMES)[number];
 
 export const initialState = (): State => ({
   version: 1,
@@ -47,7 +51,7 @@ export const initialState = (): State => ({
   flags: {},
   achievements: {},
   equipped: { back: 'classic', frame: 'none' },
-  settings: { muted: false },
+  settings: { volume: 2 },
 });
 
 export const GRADE_ODDS: { grade: Grade; weight: number }[] = [
@@ -137,7 +141,7 @@ export function parseState(raw: unknown): State {
     equipped: { back: typeof equipped.back === 'string' ? equipped.back : base.equipped.back, frame: typeof equipped.frame === 'string' ? equipped.frame : base.equipped.frame },
     settings: {
       theme: settings.theme === 'dark' || settings.theme === 'light' ? settings.theme : undefined,
-      muted: settings.muted === true,
+      volume: VOLUMES.includes(settings.volume as Volume) ? (settings.volume as Volume) : settings.muted === true ? 0 : 2, // older saves stored a muted flag
     },
     lastOpening: isObj(lo) && packById.has(lo.packId as PackId) && Array.isArray(lo.pulls) && lo.pulls.every((p) => isObj(p) && validKey(variantKey(String(p.cardId), String(p.tier))))
       ? (lo as unknown as Opening) : undefined,

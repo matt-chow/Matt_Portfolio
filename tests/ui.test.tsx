@@ -366,6 +366,21 @@ describe('locked cards and finish previews', () => {
   });
 });
 
+describe('volume', () => {
+  it('steps the top-bar sound button through off, low, medium and high', () => {
+    act(() => initialState());
+    nav('#/');
+    render(<App />);
+    const seen = [0, 1, 2, 3].map(() => {
+      const btn = screen.getByRole('button', { name: /^Sound:/ });
+      fireEvent.click(btn);
+      return getState().settings.volume;
+    });
+    expect(seen).toEqual([3, 0, 1, 2]);
+    expect(screen.getByRole('button', { name: 'Sound: medium. Change volume' })).toBeTruthy();
+  });
+});
+
 describe('lab', () => {
   it('opens the professional timeline from the nav, and a milestone opens its card', () => {
     act(() => initialState());

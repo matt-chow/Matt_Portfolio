@@ -221,6 +221,13 @@ describe('persistence', () => {
     expect(cleaned.settings.theme).toBeUndefined();
   });
 
+  it('reads the volume step, and carries a muted flag from older saves over as off', () => {
+    expect(parseState({ version: 1, settings: { volume: 3 } }).settings.volume).toBe(3);
+    expect(parseState({ version: 1, settings: { muted: true } }).settings.volume).toBe(0);
+    expect(parseState({ version: 1, settings: { muted: false } }).settings.volume).toBe(2);
+    expect(parseState({ version: 1, settings: { volume: 9 } }).settings.volume).toBe(2);
+  });
+
   it('falls back to a fresh state on corrupted storage', () => {
     const storage = memoryStorage();
     storage.setItem(STORAGE_KEY, '{not json');
