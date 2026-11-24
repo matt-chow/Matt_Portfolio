@@ -204,6 +204,15 @@ describe('guided introduction', () => {
     expect(screen.getByRole('button', { name: /^Open the Experience pack/ })).toBeTruthy();
   });
 
+  it('a reload resumes at the next unfinished pack, from the saved document', () => {
+    act((x) => ({ ...replayTour(x), tour: 2 }));
+    expect(JSON.parse(localStorage.getItem('collectors-archive:v1')!).tour).toBe(2);
+    nav('#/');
+    render(<App />);
+    expect(screen.getByRole('button', { name: /^Open the Highlights pack/ })).toBeTruthy();
+    expect(screen.getByText(/3 of 4/)).toBeTruthy();
+  });
+
   it('Skip introduction hands over to the carousel with nothing collected', async () => {
     act(replayTour);
     const before = getState();

@@ -2084,10 +2084,9 @@
 .tour-stack::before {
   content: '';
   grid-area: 1 / 1;
-  align-self: end;
   width: calc(var(--pw) * 1.05);
   height: 22px;
-  translate: 6px 10px;
+  translate: 6px calc(var(--pw) * 0.82 + 6px); /* just under the pack's foot (packs are 1.64 times as tall as wide) */
   border-radius: 50%;
   background: radial-gradient(closest-side, color-mix(in oklab, var(--lo) 100%, transparent), transparent);
   filter: blur(4px);
@@ -2159,9 +2158,13 @@
     min-height: 0;
     justify-content: center;
   }
+  /* Size the pack from the room the stack actually has, so the controls below always stay in view. */
   [data-layout='app'] .tour-stack {
-    flex: 0 1 auto;
-    min-height: 0;
+    flex: 1 1 0;
+    min-height: 140px;
+    align-self: stretch;
+    container-type: size;
+    --pw: min(260px, calc((100cqh - 62px) / 1.64));
   }
 }
 .tour-bar-opening {
@@ -2187,4 +2190,13 @@
 }
 .more-links .linkish:hover {
   color: var(--accent);
+}
+/* Short phones: during the introduction the profile lines give way so the stack keeps a readable size. */
+@media (max-width: 599px) and (max-height: 720px) {
+  .home:has(.tour) :is(.lede, .more-links) {
+    display: none;
+  }
+  .home:has(.tour) .tour-stack {
+    padding-top: 30px;
+  }
 }
