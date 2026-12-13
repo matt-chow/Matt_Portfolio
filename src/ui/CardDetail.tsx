@@ -39,7 +39,7 @@ export function CardDetail({ cardId, tier, onClose }: { cardId: string; tier?: s
     if (reduce) return setCeremony({ slab, step: 'slab' });
     setCeremony({ slab, step: 'scan' });
     [0, 400, 800, 1200, 1500].forEach((ms) => timers.current.push(window.setTimeout(sfx.tick, ms)));
-    timers.current.push(window.setTimeout(() => (setCeremony({ slab, step: 'stamp' }), sfx.reveal(slab.grade === 8 ? 1 : 3)), 1800));
+    timers.current.push(window.setTimeout(() => (setCeremony({ slab, step: 'stamp' }), sfx.unveil(slab.grade === 8 ? 1 : 3)), 1800));
     timers.current.push(window.setTimeout(() => (setCeremony({ slab, step: 'slab' }), sfx.slab()), 3000));
   };
 

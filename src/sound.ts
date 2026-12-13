@@ -225,30 +225,129 @@ const SELECT = '[aria-pressed], [aria-selected], [aria-checked], [role="option"]
 /**
  * Press feedback for every control, by delegation: it plays on the press itself (pointerdown, or Enter/Space), never on
  * what the click later does, and only for trusted user input, so renders and programmatic clicks stay silent.
- * The revealed card is skipped: its flip has its own sound.
+ * The revealed card is skipped: its toss has its own sound. Other cards sound like a card being picked up, not a key.
  */
 export function installControlSounds(root: Document = document) {
   const control = (e: Event) => {
     const el = e.isTrusted ? (e.target as Element | null)?.closest?.(CONTROL) : null;
     return el && !el.matches(':disabled, [aria-disabled="true"], [aria-hidden="true"], .reveal-card') ? el : undefined;
   };
+  const press = (el: Element) => (el.matches('.card-btn') ? pick() : key(el.matches(SELECT) ? 'select' : 'press'));
   root.addEventListener('pointerdown', (e) => {
     const el = e.button === 0 && control(e);
-    if (el) key(el.matches(SELECT) ? 'select' : 'press');
+    if (el) press(el);
   });
   root.addEventListener('pointerup', (e) => {
     if (ctx?.state === 'suspended') void ctx.resume(); // touch grants audio only on release, so wake a context the press made
     const el = control(e);
-    if (el && !el.matches(SELECT)) key('release');
+    if (el && !el.matches(`${SELECT}, .card-btn`)) key('release');
   });
   root.addEventListener('keydown', (e) => {
     const el = !e.repeat && (e.key === 'Enter' || e.key === ' ') && control(e);
-    if (el) key(el.matches(SELECT) ? 'select' : 'press');
+    if (el) press(el);
   });
 }
 
 /** Shimmer: a soft, airy swell of high noise, the sound of the foil catching light. */
 const shimmer = (at: number, dur: number, gain: number) => puff(dur, 8200, 0.5, gain, { at, attack: dur * 0.3, hp: 5000 });
+
+let verb: ConvolverNode | undefined;
+/** One shared room for the reveal bells: a generated stereo tail of decaying noise, so they ring out instead of stopping dry. */
+function hall(a: AudioContext) {
+  if (!verb) {
+    const len = Math.ceil(a.sampleRate * 2.6);
+    const ir = a.createBuffer(2, len, a.sampleRate);
+    for (let c = 0; c < 2; c++) ir.getChannelData(c).forEach((_, i, d) => (d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 4));
+    verb = a.createConvolver();
+    verb.buffer = ir;
+    const wet = a.createGain();
+    wet.gain.value = 0.45;
+    verb.connect(wet).connect(bus(a));
+  }
+  return verb;
+}
+
+/**
+ * Struck glass: inharmonic partials that each fade faster the higher they sit, a hair of random detune so repeats never
+ * sound sampled, placed in the stereo field and sent to the hall.
+ */
+function bell(freq: number, at: number, dur: number, gain: number, pan = 0) {
+  const a = audio();
+  if (!a) return;
+  const t = a.currentTime + at;
+  const out = a.createGain();
+  const p = a.createStereoPanner();
+  out.gain.value = gain;
+  p.pan.value = pan;
+  out.connect(p).connect(bus(a));
+  p.connect(hall(a));
+  for (const [r, g] of [[1, 1], [2.32, 0.4], [4.25, 0.18], [6.63, 0.08]]) {
+    if (freq * r > 15000) continue;
+    const o = a.createOscillator();
+    const e = a.createGain();
+    o.frequency.value = freq * r * (1 + (Math.random() - 0.5) * 0.003);
+    e.gain.setValueAtTime(0, t);
+    e.gain.linearRampToValueAtTime(g, t + 0.003);
+    e.gain.exponentialRampToValueAtTime(0.0001, t + dur / r ** 0.7);
+    o.connect(e).connect(out);
+    o.start(t);
+    o.stop(t + dur);
+  }
+}
+
+/** A warm swell under the big pulls: detuned saws behind a lowpass that opens and closes, from and back to silence. */
+function pad(freqs: number[], at: number, dur: number, gain: number) {
+  const a = audio();
+  if (!a) return;
+  const t = a.currentTime + at;
+  const lp = a.createBiquadFilter();
+  const g = a.createGain();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(300, t);
+  lp.frequency.exponentialRampToValueAtTime(2200, t + dur * 0.35);
+  lp.frequency.exponentialRampToValueAtTime(400, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + dur * 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  lp.connect(g).connect(bus(a));
+  g.connect(hall(a));
+  for (const f of freqs)
+    for (const cents of [-8, 8]) {
+      const o = a.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.value = f;
+      o.detune.value = cents;
+      o.connect(lp);
+      o.start(t);
+      o.stop(t + dur);
+    }
+}
+
+// D major pentatonic, two octaves up from D5: every reveal note is drawn from it, so consecutive cards make a tune.
+const SCALE = [587, 659, 740, 880, 988, 1175, 1319, 1480, 1760, 1976];
+const WALK = [0, 2, 1, 3, 2, 4, 3, 5]; // the plain cards step through this, one note per card
+let step = 0;
+
+/** Card stock on card stock: a short dry slide off the stack, then the soft tap of it landing in front. */
+function deal() {
+  const v = 0.95 + Math.random() * 0.1;
+  puff(0.11, 1500 * v, 0.7, 0.03, { attack: 0.03, hp: 450 });
+  puff(0.018, 2600 * v, 1, 0.045, { at: 0.09, attack: 0.0008, hp: 600 });
+  tone(190 * v, 0.09, 0.035, 'sine', 0.05);
+}
+
+/** The card flicked away: a crisp edge snap off the thumb, then a short rising whoosh of air. */
+function toss() {
+  puff(0.012, 5200, 1.2, 0.03, { attack: 0.0005, hp: 2000 });
+  noise(0.2, 900, 3800, 0.035);
+}
+
+/** A card lifted from the table or binder: a light papery brush and the faint click of its edge. */
+function pick() {
+  const v = 0.95 + Math.random() * 0.1;
+  puff(0.05, 2300 * v, 0.9, 0.028, { attack: 0.012, hp: 700 });
+  puff(0.008, 4800 * v, 1.3, 0.02, { at: 0.035, attack: 0.0005, hp: 2000 });
+}
 
 export const sfx = {
   // Fingertip on the wrapper: two or three barely-there ticks of film.
@@ -270,24 +369,31 @@ export const sfx = {
     shimmer(0, 0.9, 0.008 + flash * 0.005),
     [1568, 2349, 3136].slice(0, flash && flash + 1).forEach((f, i) => tone(f, 0.12 + i * 0.09, 0.9, 'sine', 0.011))
   ),
-  flip: () => noise(0.08, 2400, 1200, 0.075),
+  deal,
+  toss,
+  pick,
   tick: () => tone(1400, 0, 0.04, 'square', 0.02),
   detent,
-  reveal: (rank: number) => [523, 659, 784, 1047, 1319].slice(0, 2 + rank).forEach((f, i) => tone(f, i * 0.07, 0.35, 'triangle', 0.05)),
+  // Rarity suspense: quiet glass notes climbing the scale and quickening, over a swell of foil air, for 0.9 s.
+  charge: () => {
+    [0, 0.28, 0.5, 0.66, 0.78, 0.86].forEach((at, i) => bell(SCALE[i * 2 % SCALE.length] / 2, at, 0.5, 0.012 + i * 0.003, i % 2 ? 0.3 : -0.3));
+    puff(0.95, 8200, 0.5, 0.012, { attack: 0.85, hp: 5000 });
+  },
   /**
-   * Card reveal by level (see revealLevel): 0 keeps the plain two-note chime, 1 a short glint, 2 a rising arpeggio with a
-   * shimmer, 3 a fuller arpeggio over a soft pad, 4 that plus a falling sparkle flourish. Offset 80 ms so the first
-   * note lands as the card turns edge-on and its face appears. Every level stays below the tear and snap.
+   * Card reveal by level (see revealLevel), in glass bells ringing in a small hall: 0 one soft note that walks the scale
+   * card to card, 1 that note with a fifth and a glint, 2 a rolled add9 chord spread across the stereo field, 3 a fuller
+   * maj9 over a warm pad swell, 4 that plus a falling cascade of high sparkles. Every level stays below the tear and snap.
    */
   unveil: (level: number) => {
-    const at = 0.08;
-    if (level === 0) return sfx.reveal(0);
-    if (level === 1) return [1568, 2093].forEach((f, i) => tone(f, at + i * 0.06, 0.22, 'sine', 0.03));
-    const notes = level === 2 ? [784, 988, 1175, 1568] : [659, 784, 988, 1319, 1568, 1976];
-    notes.forEach((f, i) => tone(f, at + i * 0.055, 0.4, 'triangle', 0.04));
-    shimmer(at, 0.5 + level * 0.1, 0.012 + level * 0.003);
-    if (level >= 3) [392, 587].forEach((f) => tone(f, at, 0.8, 'sine', 0.025));
-    if (level === 4) [2637, 2349, 1976, 2637].forEach((f, i) => tone(f, at + 0.42 + i * 0.07, 0.3, 'sine', 0.022));
+    const at = 0.06; // as the dealt card lands
+    const root = SCALE[WALK[step++ % WALK.length]];
+    if (level === 0) return bell(root, at, 1.1, 0.03);
+    if (level === 1) return (bell(root, at, 1.3, 0.03, -0.15), bell(root * 1.5, at + 0.07, 1.2, 0.022, 0.15), shimmer(at, 0.45, 0.008));
+    const chord = level === 2 ? [587, 880, 1175, 1319] : [294, 587, 740, 880, 1109, 1319];
+    chord.forEach((f, i) => bell(f, at + i * 0.045, 1.6 + level * 0.3, 0.026, (i / (chord.length - 1)) * 1.2 - 0.6));
+    shimmer(at, 0.6 + level * 0.15, 0.01 + level * 0.003);
+    if (level >= 3) pad([147, 220, 294, 370], at, 2.4, 0.018);
+    if (level === 4) for (let i = 0; i < 9; i++) bell(SCALE[9 - i] * 2, at + 0.4 + i * 0.065 + Math.random() * 0.02, 0.7, 0.014, Math.random() * 1.4 - 0.7);
   },
   slab: () => (tone(110, 0, 0.25, 'sine', 0.2), noise(0.12, 600, 300, 0.1)),
   medal: () => [784, 988, 1175].forEach((f, i) => tone(f, i * 0.09, 0.5, 'sine', 0.05)),

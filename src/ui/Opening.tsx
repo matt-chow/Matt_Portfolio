@@ -42,9 +42,6 @@ export function Opening({ packId, quick, guided = false }: { packId: PackId; qui
   const [round, setRound] = useState(0); // remounts a fresh sealed pack
   const [auto, setAuto] = useState(false);
   const replay = useRef<Pull[] | undefined>(undefined);
-  const timers = useRef<number[]>([]);
-  const later = (fn: () => void, ms: number) => timers.current.push(window.setTimeout(fn, reduce ? 0 : ms));
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
 
   if (!pack) return <p className="page">That pack does not exist. <a href="#/">Back to packs</a></p>;
   const first = !s.opened[packId];
@@ -83,26 +80,29 @@ export function Opening({ packId, quick, guided = false }: { packId: PackId; qui
   const rank = current ? tierIndex(pack, current.tier) : 0;
   const level = revealLevel(pack, rank);
   const flash = flashLevel(pack, rank);
-  const advance = () => {
-    if (charging || !current) return;
-    if (flipped) {
-      if (idx + 1 >= pulls.length) return setStage('summary');
-      setIdx(idx + 1);
-      return setFlipped(false);
-    }
+  // Each card is dealt face up off the stack; a high-rarity pull first charges the stack, so the finish is the payoff.
+  useEffect(() => {
+    if (stage !== 'reveal' || !current || flipped) return;
     const reveal = () => {
       setCharging(false);
       setFlipped(true);
-      sfx.flip();
+      sfx.deal();
       sfx.unveil(level);
       const c = cardById.get(current.cardId)!;
       setAnnounce(`${c.title}, ${pack.tiers[rank].label}${isNew(idx) ? ', new' : ''}. Card ${idx + 1} of ${pulls.length}.`);
     };
-    if (rank >= pack.guaranteeFrom && !reduce) {
-      setCharging(true);
-      [0, 250, 500, 700].forEach((ms) => later(sfx.tick, ms));
-      later(reveal, 900);
-    } else reveal();
+    if (rank < pack.guaranteeFrom || reduce) return reveal();
+    setCharging(true);
+    sfx.charge();
+    const t = window.setTimeout(reveal, 900);
+    return () => (clearTimeout(t), setCharging(false));
+  }, [stage, idx, flipped]);
+  const advance = () => {
+    if (!flipped) return;
+    sfx.toss();
+    if (idx + 1 >= pulls.length) return setStage('summary');
+    setIdx(idx + 1);
+    setFlipped(false);
   };
 
   const fileInBinder = async () => {
@@ -168,9 +168,9 @@ export function Opening({ packId, quick, guided = false }: { packId: PackId; qui
           <div className={`reveal-zone ${charging ? 'charging' : ''}`}>
             <div className="stack-behind" aria-hidden="true">
               {/* Keyed by absolute position so the waiting cards glide forward as the top one leaves. */}
-              {pulls.slice(idx + 1, idx + 4).map((_, i) => (
+              {pulls.slice(idx + +flipped, idx + 4).map((_, i) => (
                 <motion.div
-                  key={idx + 1 + i}
+                  key={idx + +flipped + i}
                   className="mini-back"
                   initial={false}
                   animate={{ x: (i + 1) * 6, y: (i + 1) * -6, scale: 1 - (i + 1) * 0.015 }}
@@ -183,29 +183,29 @@ export function Opening({ packId, quick, guided = false }: { packId: PackId; qui
             {flipped && flash > 0 && !reduce && <Glints key={`glints-${idx}`} n={flash > 1 ? 10 : 6} className="reveal-glints" />}
             <AnimatePresence mode="popLayout">
               {/* Next card: the old one winds up and flies off on top while the new one slides out from the stack beneath. */}
-              <motion.button
+              {flipped && <motion.button
                 key={idx}
                 className={`reveal-card ${flipped && level ? `lit lv-${level}` : ''}`}
                 onClick={advance}
                 autoFocus
-                aria-label={flipped ? (idx + 1 < pulls.length ? 'Next card' : 'See all cards') : `Reveal card ${idx + 1} of ${pulls.length}`}
+                aria-label={idx + 1 < pulls.length ? 'Next card' : 'See all cards'}
                 style={{ zIndex: 2 }}
                 initial={reduce ? false : { x: 6, y: -6, scale: 0.97 }}
-                animate={flipped && !reduce ? { x: 0, y: [0, -18, 0], scale: [1, 1.07, 1] } : { x: 0, y: 0, scale: 1 }}
+                animate={reduce ? { x: 0, y: 0, scale: 1 } : { x: 0, y: [-6, -18, 0], scale: [0.97, 1.07, 1] }}
                 exit={
                   reduce
                     ? undefined
                     : { x: [0, 14, -440], y: [0, -12, 70], rotate: [0, 3, -16], scale: [1, 1.03, 0.85], opacity: 0, zIndex: 3, transition: { duration: 0.5, times: [0, 0.2, 1], ease: [0.45, 0, 0.2, 1], opacity: { delay: 0.3, duration: 0.2 } } }
                 }
-                transition={flipped ? { duration: 0.6, times: [0, 0.45, 1], ease: [0.2, 0.8, 0.2, 1] } : { type: 'spring', stiffness: 340, damping: 24, delay: 0.08 }}
+                transition={{ duration: 0.6, times: [0, 0.45, 1], ease: [0.2, 0.8, 0.2, 1] }}
               >
-                <Card card={cardById.get(current.cardId)!} tier={current.tier} back={s.equipped.back} faceDown={!flipped} className="card-lg" />
-                {flipped && isNew(idx) && <span className="badge-new">New</span>}
-              </motion.button>
+                <Card card={cardById.get(current.cardId)!} tier={current.tier} className="card-lg" />
+                {isNew(idx) && <span className="badge-new">New</span>}
+              </motion.button>}
             </AnimatePresence>
           </div>
           <p className="stage-note">
-            {flipped ? <><strong>{pack.tiers[rank].label}</strong> · card {idx + 1} of {pulls.length}</> : charging ? 'Something shiny…' : `Tap the card or press Enter · ${pulls.length - idx} left`}
+            {flipped ? <><strong>{pack.tiers[rank].label}</strong> · card {idx + 1} of {pulls.length}</> : charging ? 'Something shiny…' : null}
           </p>
           {/* Read the card in full without losing your place in the pack. */}
           <button className="btn btn-quiet" style={{ visibility: flipped ? 'visible' : 'hidden' }} onClick={() => openDetail({ cardId: current.cardId, tier: current.tier })}>

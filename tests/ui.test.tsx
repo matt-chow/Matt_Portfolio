@@ -119,14 +119,14 @@ describe('routing', () => {
     const pulls = getState().lastOpening!.pulls.length; // saved before any animation
     expect(getState().opened.skills).toBe(1);
     fireEvent.click(document.querySelector('.stage.tearing')!); // tap to skip the tear
-    // Face down, nothing in the markup gives the finish away: no tier label, no rank-scaled charge.
-    expect(document.querySelector('.reveal-card .card')!.hasAttribute('data-tier')).toBe(false);
+    // A high-rarity pull charges the stack first, with nothing in the markup giving the finish away; flush it.
     expect((document.querySelector('.reveal-zone') as HTMLElement).style.getPropertyValue('--rank')).toBe('');
-    fireEvent.click(screen.getByRole('button', { name: `Reveal card 1 of ${pulls}` }));
-    // A high-rarity pull pauses for suspense first; flush it.
     rtlAct(() => void vi.advanceTimersByTime(1000));
+    // Dealt face up, finish showing.
+    expect(document.querySelector('.reveal-card .card')!.hasAttribute('data-tier')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Next card' }));
-    expect(screen.getByRole('button', { name: `Reveal card 2 of ${pulls}` })).toBeTruthy();
+    rtlAct(() => void vi.advanceTimersByTime(1000));
+    expect(document.querySelector('.reveal .stage-note')!.textContent).toContain(`card 2 of ${pulls}`);
     fireEvent.click(screen.getByRole('button', { name: 'Skip to all cards' }));
     expect(screen.getAllByRole('button', { name: /Open details/ })).toHaveLength(pulls);
     vi.useRealTimers();
@@ -178,7 +178,7 @@ describe('drag to tear (flat fallback, as jsdom has no WebGL)', () => {
     expect(getState().opened.highlights).toBe(1);
     expect(document.querySelector('.stage.tearing')).toBeTruthy();
     await frames(1900);
-    expect(screen.getByRole('button', { name: /Reveal card 1 of/ })).toBeTruthy();
+    expect(document.querySelector('.reveal-zone')).toBeTruthy();
   });
 
   it('arrow keys tear it open too', async () => {

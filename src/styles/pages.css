@@ -488,9 +488,9 @@
   cursor: pointer;
   border-radius: 16px;
 }
-/* Rarity suspense: the card trembles and glows the same for every premium tier, so only the flip tells which one. */
-/* On the inner card, so it never fights motion's inline transform on the button. */
-.charging .reveal-card > .card {
+/* Rarity suspense: the top of the stack trembles and glows the same for every premium tier, so only the deal tells which
+   one. Individual transform properties, so it composes with motion's inline transform. */
+.charging .mini-back:first-child {
   animation: tremble 0.11s linear infinite, swell 0.9s ease-in forwards;
 }
 .charging::before {
@@ -520,7 +520,7 @@
 .tearing {
   cursor: pointer;
 }
-/* Reveal light, top two tiers only, timed to the card's 0.6s flip: the face turns up about 100 ms in, so the backlight
+/* Reveal light, top two tiers only, timed to the card's 0.6s deal: the face lands about 100 ms in, so the backlight
    peaks there and is gone before the card settles. It sits behind the card, so only the spill past its edges shows:
    a soft glow with a long falloff, uneven shafts and a few glints. Plays once per card. */
 .reveal-light {
