@@ -172,11 +172,11 @@ export function Home() {
             <a className="icon-btn" href="#/index" aria-label="Portfolio: profile and experience" data-tip="Portfolio"><Icon name="index" /></a>
           </nav>
           <p className="more-links">
-            <a href="#/medals">Medals</a>
-            <a href="#/lab/collector">Collector Lab</a>
+            <a className="btn btn-quiet" href="#/medals"><Icon name="medal" />Medals</a>
+            <a className="btn btn-quiet" href="#/lab/collector"><Icon name="lab" />Collector Lab</a>
             {!touring && (
-              <button className="linkish" onClick={() => (redeal(), setWelcome(false), act(replayTour))}>
-                Replay introduction
+              <button className="btn btn-quiet" onClick={() => (redeal(), setWelcome(false), act(replayTour))}>
+                <Icon name="replay" />Replay introduction
               </button>
             )}
           </p>
