@@ -13,6 +13,7 @@ import { IndexPage } from './IndexPage';
 import { Lab } from './Lab';
 import { CardDetail } from './CardDetail';
 import { Slider } from './Controls';
+import { Icon } from './Icons';
 import type { PackId } from '../content/manifest';
 
 export function parseRoute(hash: string) {
@@ -143,7 +144,7 @@ const NAV = [
   { href: '#/', page: '', label: 'Packs' },
   { href: '#/collection', page: 'collection', label: 'Binder' },
   { href: '#/lab', page: 'lab', label: 'Lab' },
-  { href: '#/index', page: 'index', label: 'Portfolio' }, // Medals are reached from the home page and the pack carousel
+  { href: '#/index', page: 'index', label: 'Portfolio' }, // Medals sit with the header's icon controls
 ];
 
 export function App() {
@@ -208,6 +209,7 @@ export function App() {
           ))}
         </nav>
         <div className="controls">
+          <a className="icon-btn" href="#/medals" aria-label="Medals" data-tip="Medals" aria-current={route.page === 'medals' ? 'page' : undefined}><Icon name="medal" /></a>
           <button className="icon-btn" popoverTarget="volume" onClick={placeVolume} data-off={!vol || undefined} aria-label={`Volume: ${volumeText(vol)}`}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 9h4l5-4v14l-5-4H4Z" />

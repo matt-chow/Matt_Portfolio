@@ -333,6 +333,7 @@ a {
 .icon-btn:active,
 .nav-pill:active,
 .nav-pill[aria-current='page'],
+.icon-btn[aria-current='page'],
 .icon-btn[data-off] {
   box-shadow: var(--press-btn);
 }
